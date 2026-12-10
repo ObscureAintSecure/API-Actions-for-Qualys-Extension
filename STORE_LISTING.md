@@ -66,7 +66,7 @@ Check:
 Everything else unchecked. Certify all three disclosures (no selling, no use unrelated to the single purpose, no creditworthiness use). Nothing is sent to the developer.
 
 ## Privacy policy URL
-(gist URL, once published)
+https://gist.github.com/ObscureAintSecure/ada15346026afed994f859c4c486fd01
 
 Keep the gist in sync with `PRIVACY.md` when that file changes.
 
