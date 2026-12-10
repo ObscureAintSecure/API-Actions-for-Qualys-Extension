@@ -27,6 +27,10 @@ async function onQualysPage() {
 
 $('about-version').textContent = `Version ${chrome.runtime.getManifest().version}`;
 $('about-open').addEventListener('click', () => $('about').showModal());
+// Works on any page, like About. Opens GitHub's "new issue" chooser (bug report / feature request).
+$('report-open').addEventListener('click', () => {
+  chrome.tabs.create({ url: 'https://github.com/ObscureAintSecure/API-Actions-for-Qualys-Extension/issues/new/choose' });
+});
 $('about-close').addEventListener('click', () => $('about').close());
 
 async function init() {
