@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "API Actions for Qualys",
   "version": "0.2.0",
-  "description": "Qualys actions the UI lacks: per-host ignore, tickets, tags, duplicates, auth record IPs, WAS findings. Not affiliated with Qualys.",
+  "description": "Use Qualys API to improve your UI experience. Right-click menu on Qualys pages. Preview every change. Not affiliated with Qualys.",
   "icons": {
     "16": "icons/icon16.png",
     "32": "icons/icon32.png",
