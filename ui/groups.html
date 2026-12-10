@@ -55,6 +55,10 @@
 
     <!-- Step 1: pick IPs and the group -->
     <section id="step-edit">
+      <div class="box small row" style="align-items:center">
+        <span class="spacer">Not sure which hosts are missing? Look for hosts whose IP is in no scan group, with a suggested group for each.</span>
+        <button id="find-open" type="button">Find hosts in no scan group…</button>
+      </div>
       <div class="grid2">
         <div>
           <label for="in-ips">IPs or ranges (a.b.c.d or a.b.c.d-e.f.g.h), one per line or comma separated</label>
@@ -84,6 +88,43 @@
       </div>
     </section>
 
+    <!-- Find: hosts in no scan group -->
+    <section id="step-find" class="hidden">
+      <h2 style="margin-top:0">Hosts in no scan group</h2>
+      <p class="small muted">Pick which asset groups count as scan groups. Broad groups that cover whole networks hide gaps, so untick those, or filter by a naming pattern your scan groups share.</p>
+      <div class="row">
+        <input type="text" id="f-filter" placeholder="Only groups whose name contains…" style="max-width:280px">
+        <button id="f-apply" type="button">Apply filter</button>
+        <button id="f-all" class="link small" type="button">Tick all</button>
+        <button id="f-none" class="link small" type="button">Untick all</button>
+        <span id="f-count" class="small muted"></span>
+      </div>
+      <div id="f-groups" class="run-scroll" style="max-height:170px; padding:4px 8px"></div>
+      <label for="f-agent">Group for Cloud Agent hosts (optional)</label>
+      <select id="f-agent" style="width:auto"></select>
+      <div class="row end" style="margin-top:8px">
+        <button id="f-back" type="button">Back</button>
+        <button class="primary" id="f-go" type="button">Find hosts</button>
+      </div>
+      <div id="f-run" class="row hidden">
+        <p id="f-progress" class="spacer"></p>
+        <button id="f-stop" type="button">Stop</button>
+      </div>
+      <div id="f-results" class="hidden">
+        <p id="f-summary"></p>
+        <div class="run-scroll">
+          <table>
+            <thead><tr><th><input type="checkbox" id="f-selall" title="Select all" aria-label="Select all"></th><th>IP</th><th>DNS / NetBIOS</th><th>OS</th><th>Tracking</th><th>Add to group</th><th>Why</th></tr></thead>
+            <tbody id="f-rows"></tbody>
+          </table>
+        </div>
+        <div class="row end">
+          <span id="f-picked" class="small muted"></span>
+          <button class="primary" id="f-review" disabled type="button">Review adding selected</button>
+        </div>
+      </div>
+    </section>
+
     <!-- Step 2: preview and confirm -->
     <section id="step-preview" class="hidden">
       <p>Qualys account: <strong id="p-account"></strong></p>
@@ -94,7 +135,7 @@
       </div>
       <div class="run-scroll">
         <table>
-          <thead><tr><th>IP / range</th><th>In scan groups today</th><th>Result</th></tr></thead>
+          <thead><tr><th>IP / range</th><th>Add to</th><th>In scan groups today</th><th>Result</th></tr></thead>
           <tbody id="p-rows"></tbody>
         </table>
       </div>
@@ -112,7 +153,7 @@
       <p id="counts" class="small muted"></p>
       <div class="run-scroll">
         <table>
-          <thead><tr><th>Status</th><th>IP / range</th><th>Details</th></tr></thead>
+          <thead><tr><th>Status</th><th>IP / range</th><th>Group</th><th>Details</th></tr></thead>
           <tbody id="run-rows"></tbody>
         </table>
       </div>

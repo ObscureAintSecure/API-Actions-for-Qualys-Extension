@@ -2,7 +2,7 @@
 
 Menu item: **Add hosts to a scan group…** (right-click menu, VMDR/GAV/CSAM). Files: `ui/groups.html`, `ui/groups.js`, `lib/groups.js`, `content/groups.js`.
 
-A scan group is a Qualys asset group: the list of IPs a scan targets. This action adds the IPs of the hosts you selected to one asset group.
+A scan group is a Qualys asset group: the list of IPs a scan targets. This action adds the IPs of the hosts you selected to one asset group, or finds hosts whose IP is in no scan group and suggests a group for each.
 
 ## What it reads from the page
 
@@ -18,12 +18,25 @@ The same selection as auth records: on the CSAM/GAV asset list, the ticked rows 
 6. Log: one `group-add` entry in the activity log.
 7. Undo: removes the IPs this run added (two clicks: the first shows what it will do). An IP or range that was partly in the group before isn't undone, because removing it would also remove the part that was already there; the page says so.
 
+## Find hosts in no scan group
+
+The **Find hosts in no scan group…** button opens a second step, no selection needed.
+
+1. **Which groups count.** Every asset group is listed with a checkbox, all ticked to start. Broad groups that cover whole networks hide every gap, so untick them, or type part of a name your scan groups share (for example `Scan-`) and click **Apply filter**. Optionally pick a group for Cloud Agent hosts; a group with "agent" in its name is preselected.
+2. **Find.** Reads every host record (Host List, 1,000 per call, with progress and **Stop**). A host counts as covered when its IP is in a ticked group's ranges and not in that group's excluded IPs. Hosts with no IPv4 address are counted and skipped.
+3. **Suggestion** for each uncovered host:
+   - Cloud Agent tracked, with an agent group picked: that group.
+   - Otherwise the ticked group with the most addresses in the host's /24. Tie: the group with an address closest to the host's IP.
+   - No ticked group has anything in that /24: the group with the closest address, marked "Check before adding".
+4. **Pick.** Tick hosts (or select all) and change any suggested group. **Review adding selected** goes to the same preview, confirm, run, verify and undo as above, with each IP going to its own group (one call per group).
+
 ## Every API call
 
 | Method | Path | Parameters | Purpose |
 |---|---|---|---|
 | GET | `/api/2.0/fo/asset/group/` | `action=list, show_attributes=ID,TITLE,IP_SET` | List groups and their IPs (before, preview, verify) |
 | GET | `/api/2.0/fo/asset/ip/` | `action=list, ips=<up to 30>` | Check the IPs are in the subscription |
+| GET | `/api/5.0/fo/asset/host/` | `action=list, details=All, truncation_limit=1000`, then `id_min=<last id + 1>` | Find: read every host record |
 | POST | `/api/2.0/fo/asset/group/` | `action=edit, id=<group id>, add_ips=<up to 100>` | Add, only after you confirm |
 | POST | `/api/2.0/fo/asset/group/` | `action=edit, id=<group id>, remove_ips=<IPs added>` | Undo |
 
@@ -33,6 +46,6 @@ Needs a role that can edit asset groups (Manager, or Unit Manager for groups in 
 
 ## Unverified (not yet run from this extension)
 
-- List output with `show_attributes`, and whether it truncates for very many groups. The endpoint and parameter behaviour come from earlier live use elsewhere.
+- List output with `show_attributes`, where excluded IPs appear (read from `EXCLUDED_IP` / `EXCLUDED_RANGE` anywhere in the group), and whether it truncates for very many groups. The endpoint and parameter behaviour come from earlier live use elsewhere.
 - The edit response wording, and the error when an IP is outside the subscription (pre-checked, so not expected).
 - Asset groups on subscriptions with Networks enabled (network IDs are not considered).

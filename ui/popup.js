@@ -83,6 +83,7 @@ async function render() {
 }
 
 function showAdd(cancellable) {
+  if (!$('signin-progress').classList.contains('hidden')) return; // a sign-in is running
   $('signin').classList.remove('hidden');
   $('cancel-add').classList.toggle('hidden', !cancellable);
 }
@@ -169,6 +170,7 @@ $('signin-btn').addEventListener('click', async () => {
   // The check and the save run in the background worker (lib/signin.js), so closing this
   // popup doesn't interrupt them. The account is saved only if Qualys accepts the login.
   const username = $('username').value.trim();
+  $('signin').classList.add('hidden');
   await chrome.runtime.sendMessage({ cmd: 'sign-in', account: {
     label: $('label').value.trim() || `${platform.id} ${username}`,
     platformId: platform.id,
@@ -186,10 +188,13 @@ const signinProgress = async () => (await chrome.storage.session.get(QaaSignin.P
 async function showSignin(p) {
   if (!p) return;
   if (p.state === 'checking') {
-    msg('signin-msg', `Signing in as ${p.username} (${p.platformId})… You can close this window: sign-in keeps going and the result shows here next time.`);
-    $('signin').classList.remove('hidden');
+    // Only the progress line shows: the form would look like nothing is happening.
+    $('signin').classList.add('hidden');
+    $('signin-progress').textContent = `Signing in as ${p.username} (${p.platformId})… You can close this window: sign-in keeps going and the result shows here next time.`;
+    $('signin-progress').classList.remove('hidden');
     return;
   }
+  $('signin-progress').classList.add('hidden');
   // A finished result is shown once, then cleared.
   await chrome.storage.session.remove(QaaSignin.PROGRESS_KEY);
   if (p.state === 'ok') {

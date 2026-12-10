@@ -1,7 +1,10 @@
-// Scan group flow: pick IPs + asset group -> preview -> confirm -> run -> verify -> undo.
+// Scan group flow. Two ways in:
+// - Pick IPs (page selection or typed) and one group.
+// - Find hosts whose IP is in no scan group; each gets a suggested group the user can change.
+// Both go: preview -> confirm -> run -> verify -> undo. Each row has its own target group.
 // All writes go through QaaGroups.editGroup, which sends only the group id and add_ips /
-// remove_ips (never set_ips). An IP may be in any number of groups, so nothing is blocked
-// for being in another group; the preview just shows where each IP already is.
+// remove_ips (never set_ips). An IP may be in any number of groups, so nothing is blocked for
+// being in another group; the preview just shows where each IP already is.
 const $ = (id) => document.getElementById(id);
 const { el } = QaaShell;
 const msg = QaaShell.msg;
@@ -13,11 +16,13 @@ const state = {
   groups: [],
   pending: {},
   rows: [],
-  target: null, // { id, title }
+  from: 'edit', // where the preview came from: 'edit' | 'find'
   runRows: [],
   undoRows: null,
   undoArmed: false,
   running: false,
+  found: [], // find results: [{ host, entry, pick: groupId, checked }]
+  stopFind: false,
 };
 
 const STATUS = {
@@ -36,20 +41,23 @@ const STATUS = {
 };
 
 const show = (step) => {
-  for (const s of ['edit', 'preview', 'run']) $(`step-${s}`).classList.toggle('hidden', s !== step);
-  QaaShell.lockAccount(step !== 'edit');
+  for (const s of ['edit', 'find', 'preview', 'run']) $(`step-${s}`).classList.toggle('hidden', s !== step);
+  QaaShell.lockAccount(step !== 'edit' && step !== 'find');
 };
 const groupName = (g) => `${g.title} (${g.id})`;
+const groupById = (id) => state.groups.find((g) => g.id === id);
 const coverageText = (item) => {
   const cov = G.coverageOf(item, state.groups);
   return cov.length ? cov.map((c) => groupName(c.group) + (c.full ? '' : ' (part)')).join('; ') : 'None';
 };
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 // ---------- setup ----------
 
 async function loadAccount() {
   state.items.clear();
   state.groups = [];
+  state.found = [];
   msg('Reading scan groups…');
   try {
     state.groups = await G.listGroups();
@@ -59,8 +67,9 @@ async function loadAccount() {
   }
   $('group').replaceChildren(...state.groups.map((g) => el('option', { value: g.id, textContent: groupName(g) })));
   $('group-note').textContent = state.groups.length ? '' : 'No scan groups found for this account.';
+  renderFindGroups();
   if (state.pending.items?.length) await addPageItems(state.pending.items);
-  else if (!QaaShell.standalone) msg(qaaEmptySelectionText(state.pending.page, 'Enter IPs below.'), '');
+  else if (!QaaShell.standalone) msg(qaaEmptySelectionText(state.pending.page, 'Enter IPs below, or find hosts in no scan group.'), '');
   renderItems();
 }
 
@@ -129,52 +138,173 @@ $('add').addEventListener('click', () => {
   renderItems();
 });
 
+$('review').addEventListener('click', () => {
+  const g = groupById($('group').value);
+  const target = { id: $('group').value, title: g?.title || $('group').value };
+  state.from = 'edit';
+  buildPreview([...state.items.values()].map((r) => ({ item: r.item, target })));
+});
+
+// ---------- find hosts in no scan group ----------
+
+const scanTicked = new Set(); // group ids counted as scan groups
+
+function renderFindGroups() {
+  if (!scanTicked.size) state.groups.forEach((g) => scanTicked.add(g.id));
+  $('f-groups').replaceChildren(...state.groups.map((g) => {
+    const box = el('input', { type: 'checkbox', checked: scanTicked.has(g.id) });
+    box.addEventListener('change', () => { if (box.checked) scanTicked.add(g.id); else scanTicked.delete(g.id); findCount(); });
+    return el('label', { className: 'inline small', style: 'display:block' }, box, ` ${groupName(g)} (${plural(g.entries.length, 'entry')})`);
+  }));
+  const agentGuess = state.groups.find((g) => /agent/i.test(g.title));
+  $('f-agent').replaceChildren(el('option', { value: '', textContent: 'None: suggest by subnet like other hosts' }),
+    ...state.groups.map((g) => el('option', { value: g.id, textContent: groupName(g), selected: g === agentGuess })));
+  findCount();
+}
+const findCount = () => {
+  $('f-count').textContent = `${scanTicked.size} of ${state.groups.length} groups count as scan groups`;
+  $('f-go').disabled = !scanTicked.size;
+};
+
+$('find-open').addEventListener('click', () => { msg(''); show('find'); });
+$('f-back').addEventListener('click', () => { if (!state.running) show('edit'); });
+$('f-all').addEventListener('click', () => { state.groups.forEach((g) => scanTicked.add(g.id)); renderFindGroups(); });
+$('f-none').addEventListener('click', () => { scanTicked.clear(); $('f-groups').querySelectorAll('input').forEach((b) => { b.checked = false; }); findCount(); });
+$('f-apply').addEventListener('click', () => {
+  const t = $('f-filter').value.trim().toLowerCase();
+  scanTicked.clear();
+  state.groups.forEach((g) => { if (!t || g.title.toLowerCase().includes(t)) scanTicked.add(g.id); });
+  if (!scanTicked.size) { $('f-count').textContent = 'No group names match.'; $('f-groups').querySelectorAll('input').forEach((b) => { b.checked = false; }); $('f-go').disabled = true; return; }
+  renderFindGroups();
+});
+$('f-stop').addEventListener('click', () => { state.stopFind = true; $('f-stop').disabled = true; $('f-progress').textContent = 'Stopping after the current call…'; });
+
+$('f-go').addEventListener('click', async () => {
+  if (state.running) return;
+  state.running = true;
+  state.stopFind = false;
+  $('f-go').disabled = true;
+  $('f-stop').disabled = false;
+  $('f-run').classList.remove('hidden');
+  $('f-results').classList.add('hidden');
+  QaaShell.setBusy(true);
+  try {
+    state.groups = await G.listGroups(); // fresh, so coverage is current
+    const scanGroups = state.groups.filter((g) => scanTicked.has(g.id));
+    const agentGroup = groupById($('f-agent').value) || null;
+    const res = await G.findUnassigned({
+      scanGroups, agentGroup,
+      onProgress: (t) => { $('f-progress').textContent = t; },
+      shouldStop: () => state.stopFind,
+    });
+    state.found = res.hosts.map((h) => ({ host: h, entry: h.entry, pick: h.suggestion?.group.id || '', checked: false }));
+    renderFound(res, scanGroups, agentGroup);
+  } catch (e) {
+    msg(e.message, 'bad');
+  } finally {
+    $('f-run').classList.add('hidden');
+    findCount();
+    QaaShell.setBusy(false);
+    state.running = false;
+  }
+});
+
+function renderFound(res, scanGroups, agentGroup) {
+  const review = res.hosts.filter((h) => h.suggestion?.review).length;
+  $('f-summary').textContent = `${plural(res.hosts.length, 'host')} of ${res.total} ${res.hosts.length === 1 ? 'is' : 'are'} in none of the ${plural(scanGroups.length, 'scan group')}.`
+    + (review ? ` ${review} suggestion${review === 1 ? ' needs' : 's need'} a check (no scan group covers that subnet).` : '')
+    + (res.noIp ? ` ${plural(res.noIp, 'host')} with no IPv4 address ${res.noIp === 1 ? 'was' : 'were'} skipped.` : '')
+    + (res.stopped ? ' Stopped early: only part of the host list was read.' : '');
+  const options = [...new Map([...scanGroups, ...(agentGroup ? [agentGroup] : [])].map((g) => [g.id, g])).values()];
+  $('f-rows').replaceChildren(...state.found.map((f) => {
+    const h = f.host;
+    const box = el('input', { type: 'checkbox', checked: f.checked, name: `pick-${h.id}`, ariaLabel: `Select ${h.ip}` });
+    box.addEventListener('change', () => { f.checked = box.checked; foundPicked(); });
+    const sel = el('select', { style: 'width:auto; max-width:220px', name: `group-${h.id}`, ariaLabel: `Group for ${h.ip}` },
+      ...options.map((g) => el('option', { value: g.id, textContent: groupName(g), selected: g.id === f.pick })));
+    if (!f.pick) sel.prepend(el('option', { value: '', textContent: 'Pick a group', selected: true }));
+    sel.addEventListener('change', () => { f.pick = sel.value; foundPicked(); });
+    return el('tr', {},
+      el('td', {}, box),
+      el('td', { textContent: h.ip }),
+      el('td', { className: 'small', textContent: [h.dns, h.netbios].filter(Boolean).join(' / ') }),
+      el('td', { className: 'small', textContent: h.os }),
+      el('td', { className: 'small', textContent: h.tracking }),
+      el('td', {}, sel),
+      el('td', { className: `small ${h.suggestion?.review ? 'status-warn' : ''}`, textContent: h.suggestion?.reason || 'No scan group has any addresses to compare with.' }));
+  }));
+  $('f-selall').checked = false;
+  $('f-results').classList.remove('hidden');
+  foundPicked();
+}
+
+function foundPicked() {
+  const sel = state.found.filter((f) => f.checked);
+  const noGroup = sel.filter((f) => !f.pick).length;
+  $('f-picked').textContent = sel.length ? `${sel.length} selected${noGroup ? `, ${noGroup} without a group` : ''}` : '';
+  $('f-review').disabled = !sel.length || noGroup > 0;
+}
+
+$('f-selall').addEventListener('change', () => {
+  for (const f of state.found) f.checked = $('f-selall').checked;
+  $('f-rows').querySelectorAll('input[type="checkbox"]').forEach((b) => { b.checked = $('f-selall').checked; });
+  foundPicked();
+});
+
+$('f-review').addEventListener('click', () => {
+  state.from = 'find';
+  const items = state.found.filter((f) => f.checked && f.pick).map((f) => {
+    const g = groupById(f.pick);
+    return { item: f.entry, target: { id: f.pick, title: g?.title || f.pick } };
+  });
+  buildPreview(items);
+});
+
 // ---------- step 2: preview ----------
 
-$('review').addEventListener('click', async () => {
-  $('review').disabled = true;
+async function buildPreview(items) {
+  const btn = state.from === 'find' ? $('f-review') : $('review');
+  btn.disabled = true;
   try {
-    const id = $('group').value;
     msg('Re-reading scan groups…');
     state.groups = await G.listGroups();
-    const g = state.groups.find((x) => x.id === id);
-    state.target = { id, title: g?.title || id };
-    const items = [...state.items.values()].map((r) => r.item);
     msg("Checking the subscription's IP list…");
-    const subEntries = (await QualysApi.ipsInSubscription(items.map((i) => i.text))).map(AR.parseEntry).filter(Boolean);
+    const subEntries = (await QualysApi.ipsInSubscription(items.map((i) => i.item.text))).map(AR.parseEntry).filter(Boolean);
     msg('');
-    state.rows = G.plan({ items, target: state.target, groups: state.groups, subEntries });
+    state.rows = G.plan({ items, groups: state.groups, subEntries });
     renderPreview();
     show('preview');
   } catch (e) {
     msg(e.message, 'bad');
   } finally {
-    validate();
+    if (state.from === 'find') foundPicked(); else validate();
   }
-});
+}
 
 function renderPreview() {
   const change = state.rows.filter((r) => r.status === 'change');
   const blocked = state.rows.filter((r) => r.status === 'blocked');
   const already = state.rows.filter((r) => r.status === 'already');
+  const targets = new Set(change.map((r) => r.target.id));
   $('p-account').textContent = QaaAccounts.describe(QaaShell.account());
-  $('summary').textContent = `Add ${change.length} IP${change.length === 1 ? '' : 's'} to scan group ${groupName(state.target)}.`
-    + (already.length ? ` ${already.length} already in it.` : '') + (blocked.length ? ` ${blocked.length} blocked.` : '');
+  $('summary').textContent = `Add ${plural(change.length, 'IP')} to ${targets.size === 1 ? `scan group ${groupName(change[0].target)}` : plural(targets.size, 'scan group')}.`
+    + (already.length ? ` ${already.length} already in ${already.length === 1 ? 'its' : 'their'} group.` : '') + (blocked.length ? ` ${blocked.length} blocked.` : '');
   $('blocked-list').replaceChildren(...blocked.map((r) => el('li', { textContent: `${r.item.text}: ${r.reason}` })));
   $('blocked').classList.toggle('hidden', !blocked.length);
   $('p-rows').replaceChildren(...state.rows.map((r) => el('tr', {},
     el('td', { textContent: r.item.text }),
+    el('td', { className: 'small', textContent: groupName(r.target) }),
     el('td', { className: 'small', textContent: coverageText(r.item) }),
     el('td', { className: `small ${r.status === 'blocked' ? 'status-bad' : r.status === 'already' ? 'status-ok' : ''}`,
       textContent: r.status === 'change' ? (r.partial ? 'Will be added (part is already in the group)' : 'Will be added')
         : r.status === 'already' ? 'Already in the group' : 'Blocked' }))));
   const calls = G.batches(state.rows).length;
-  $('order-note').textContent = `Sent in ${calls} call${calls === 1 ? '' : 's'} of up to ${G.BATCH_ITEMS} IPs, adding to the group's list (nothing already in it is removed). Qualys may merge adjacent IPs into ranges.`;
-  $('confirm').textContent = `Add ${change.length} IP${change.length === 1 ? '' : 's'}`;
+  $('order-note').textContent = `Sent in ${plural(calls, 'call')} (one group per call, up to ${G.BATCH_ITEMS} IPs each), adding to each group's list (nothing already in it is removed). Qualys may merge adjacent IPs into ranges.`;
+  $('confirm').textContent = `Add ${plural(change.length, 'IP')}`;
   $('confirm').disabled = !change.length;
 }
 
-$('back').addEventListener('click', () => show('edit'));
+$('back').addEventListener('click', () => show(state.from));
 
 // ---------- step 3: run, verify, undo ----------
 
@@ -186,12 +316,12 @@ function setStatus(row, key, detail) {
   if (detail !== undefined) row.detail.textContent = detail;
 }
 
-function buildRunTable(rows, note) {
+function buildRunTable(rows, undo) {
   state.runRows = rows.map((r) => {
     const st = el('td', { className: 'st' });
     const detail = el('td', { className: 'small' });
-    const row = { row: r, st, detail, tr: el('tr', {}, st, el('td', { textContent: r.item.text }), detail) };
-    if (r.status === 'change') setStatus(row, 'queued', note);
+    const row = { row: r, st, detail, tr: el('tr', {}, st, el('td', { textContent: r.item.text }), el('td', { className: 'small', textContent: groupName(r.target) }), detail) };
+    if (r.status === 'change') setStatus(row, 'queued', undo ? 'Undo: remove from the group' : 'Add to the group');
     else if (r.status === 'already') setStatus(row, 'already', r.reason);
     else setStatus(row, 'blocked', r.reason);
     return row;
@@ -205,18 +335,18 @@ function updateCounts() {
   $('bar').value = state.runRows.filter((x) => !['queued', 'sending', 'sent'].includes(x.key)).length;
 }
 
-// One call per batch, in order. Stops at the first failure. undo: remove instead of add.
+// One call per batch (one group each), in order. Stops at the first failure. undo: remove.
 async function execute(batches, undo) {
   const rowOf = new Map(state.runRows.map((x) => [x.row, x]));
   let stop = '';
   for (const b of batches) {
-    const rr = b.map((r) => rowOf.get(r));
+    const rr = b.rows.map((r) => rowOf.get(r));
     if (stop) { rr.forEach((x) => setStatus(x, 'skipped', `Not sent: ${stop}`)); continue; }
     rr.forEach((x) => setStatus(x, 'sending', ''));
-    $('progress').textContent = `${undo ? 'Removing from' : 'Adding to'} ${groupName(state.target)}…`;
+    $('progress').textContent = `${undo ? 'Removing from' : 'Adding to'} ${groupName(b.target)}…`;
     try {
-      const texts = b.map((r) => r.item.text);
-      await G.editGroup(state.target.id, undo ? { remove: texts } : { add: texts },
+      const texts = b.rows.map((r) => r.item.text);
+      await G.editGroup(b.target.id, undo ? { remove: texts } : { add: texts },
         { onWait: (s) => { $('progress').textContent = `Qualys asked us to wait ${s}s…`; } });
       rr.forEach((x) => setStatus(x, 'sent', 'Sent, checking…'));
     } catch (e) {
@@ -232,42 +362,40 @@ async function execute(batches, undo) {
 }
 
 async function verifyAndLog(rowsTried, undo) {
-  $('progress').textContent = 'Re-reading the scan group to check…';
+  $('progress').textContent = 'Re-reading the scan groups to check…';
   let fresh = null;
   try { fresh = await G.listGroups(); state.groups = fresh; } catch { /* leave unverified */ }
   const rowOf = new Map(state.runRows.map((x) => [x.row, x]));
   for (const r of rowsTried) {
     const x = rowOf.get(r);
     if (x.key !== 'sent' && x.key !== 'unknown') continue;
-    const outcome = fresh ? G.verifyRow(r, state.target, fresh, undo) : 'unverified';
+    const outcome = fresh ? G.verifyRow(r, fresh, undo) : 'unverified';
     if (x.key === 'unknown' && outcome !== 'verified') { setStatus(x, 'unknown', `${undo ? 'Still in' : 'Not in'} the group after the re-check. Check it in Qualys.`); continue; }
-    const ok = undo ? 'undone' : 'verified';
-    setStatus(x, outcome === 'verified' ? ok : outcome,
-      outcome === 'verified' ? (undo ? `Removed from ${groupName(state.target)}.` : `In ${groupName(state.target)}.`)
-        : outcome === 'unverified' ? 'Sent, but the group could not be re-read to check.'
+    setStatus(x, outcome === 'verified' ? (undo ? 'undone' : 'verified') : outcome,
+      outcome === 'verified' ? (undo ? 'Removed from the group.' : 'In the group.')
+        : outcome === 'unverified' ? 'Sent, but the groups could not be re-read to check.'
           : "Qualys accepted the call but the group doesn't show the change.");
   }
   updateCounts();
-  const target = `scan group ${groupName(state.target)}`;
   const results = state.runRows.map((x) => ({
-    ip: x.row.item.text, target, detail: x.detail.textContent,
+    ip: x.row.item.text, target: `scan group ${groupName(x.row.target)}`, detail: x.detail.textContent,
     outcome: x.key === 'blocked' ? 'skipped' : x.key,
   }));
   try {
-    await QaaLog.add(QaaShell.logBase('group-add', { comment: undo ? 'Undo' : '', results }));
+    await QaaLog.add(QaaShell.logBase('group-add', { comment: undo ? 'Undo' : state.from === 'find' ? 'Hosts in no scan group' : '', results }));
   } catch { /* the log is best effort */ }
 }
 
-// Undo removes only rows that were fully added by this run. A row that was partly in the group
-// before is left out: removing it would also remove the part that was already there.
+// Undo removes only rows fully added by this run. A row that was partly in its group before is
+// left out: removing it would also remove the part that was already there.
 function setUndo() {
   const done = state.runRows.filter((x) => x.key === 'verified').map((x) => x.row);
   state.undoRows = done.filter((r) => !r.partial);
   state.undoArmed = false;
   const skipped = done.length - state.undoRows.length;
   $('undo').classList.toggle('hidden', !state.undoRows.length);
-  $('undo').textContent = `Undo ${state.undoRows.length} IP${state.undoRows.length === 1 ? '' : 's'}`;
-  $('undo-note').textContent = skipped ? `${skipped} IP${skipped === 1 ? ' was' : 's were'} partly in the group before, so undo leaves ${skipped === 1 ? 'it' : 'them'} alone.` : '';
+  $('undo').textContent = `Undo ${plural(state.undoRows.length, 'IP')}`;
+  $('undo-note').textContent = skipped ? `${plural(skipped, 'IP')} ${skipped === 1 ? 'was' : 'were'} partly in the group before, so undo leaves ${skipped === 1 ? 'it' : 'them'} alone.` : '';
   $('undo-note').classList.toggle('hidden', !skipped);
 }
 
@@ -276,8 +404,8 @@ $('undo').addEventListener('click', async () => {
   const rows = state.undoRows;
   if (!state.undoArmed) {
     state.undoArmed = true;
-    $('undo').textContent = `Confirm undo of ${rows.length} IP${rows.length === 1 ? '' : 's'}`;
-    $('undo-note').textContent = `Removes ${rows.map((r) => r.item.text).slice(0, 5).join(', ')}${rows.length > 5 ? ', …' : ''} from ${groupName(state.target)}.`;
+    $('undo').textContent = `Confirm undo of ${plural(rows.length, 'IP')}`;
+    $('undo-note').textContent = `Removes ${rows.slice(0, 5).map((r) => `${r.item.text} from ${r.target.title}`).join(', ')}${rows.length > 5 ? ', …' : ''}.`;
     $('undo-note').classList.remove('hidden');
     return;
   }
@@ -287,7 +415,7 @@ $('undo').addEventListener('click', async () => {
     $('undo').disabled = true;
     $('done').classList.add('hidden');
     const undoRows = rows.map((r) => ({ ...r, status: 'change' }));
-    buildRunTable(undoRows, `Undo: remove from ${groupName(state.target)}`);
+    buildRunTable(undoRows, true);
     $('bar').max = Math.max(1, undoRows.length);
     await execute(G.batches(undoRows), true);
     await verifyAndLog(undoRows, true);
@@ -312,7 +440,7 @@ $('confirm').addEventListener('click', async () => {
     show('run');
     $('done').classList.add('hidden');
     $('undo').classList.add('hidden');
-    buildRunTable(state.rows, `Add to ${groupName(state.target)}`);
+    buildRunTable(state.rows, false);
     $('bar').max = Math.max(1, state.rows.length);
     updateCounts();
     await execute(G.batches(state.rows), false);
@@ -320,7 +448,7 @@ $('confirm').addEventListener('click', async () => {
     $('progress').textContent = 'Finished.';
     setUndo();
   } catch (e) {
-    $('progress').textContent = `Stopped: ${e.message}. Check the scan group in Qualys.`;
+    $('progress').textContent = `Stopped: ${e.message}. Check the scan groups in Qualys.`;
   } finally {
     $('done').classList.remove('hidden');
     state.running = false;
@@ -337,6 +465,7 @@ $('done').addEventListener('click', () => QaaShell.close());
   const ctx = await QaaShell.start({
     onAccount: async (_acct, pending) => {
       state.pending = pending || {};
+      scanTicked.clear();
       await loadAccount();
     },
   });

@@ -20,7 +20,7 @@ On VMDR, GAV and CSAM pages:
 - Add or remove a static tag on many assets at once
 - Find duplicate asset records for selected assets or the whole subscription, see which one looks like the primary, and purge the extras (tagging them first so you can track the purge)
 - Add IPs to an authentication record, or move IPs between records
-- Add hosts to a scan group (asset group)
+- Add hosts to a scan group (asset group), or find hosts that are in none and get a suggested group for each
 
 On TotalAppSec (WAS) pages:
 - Ignore or restore web app findings, with undo
