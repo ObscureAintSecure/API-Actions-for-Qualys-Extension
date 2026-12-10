@@ -9,6 +9,7 @@ Actions:
 - **Add or remove a static tag** on selected assets.
 - **Find duplicate records of an asset** (same IP, DNS or NetBIOS name) and see which one looks like the primary, for selected assets or the whole subscription. Optionally purge the extra records after a preview and a typed confirmation.
 - **Add IPs to an authentication record**, or move them from one record to another.
+- **Add hosts to a scan group** (asset group).
 - **Ignore or restore web app (WAS) findings.**
 
 Every change is previewed, confirmed, checked against Qualys afterward, and logged locally.

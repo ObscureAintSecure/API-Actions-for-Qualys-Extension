@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "API Actions for Qualys",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "description": "Use Qualys API to improve your UI experience. Right-click menu on Qualys pages. Preview every change. Not affiliated with Qualys.",
   "icons": {
     "16": "icons/icon16.png",
@@ -37,7 +37,7 @@
         "https://*.apps.qualys.com.au/*",
         "https://*.apps.qualysksa.com/*"
       ],
-      "js": ["lib/platforms.js", "content/readers.js", "content/tags.js", "content/authrecords.js", "content/was.js", "content.js"],
+      "js": ["lib/platforms.js", "content/readers.js", "content/tags.js", "content/authrecords.js", "content/groups.js", "content/was.js", "content.js"],
       "run_at": "document_idle"
     }
   ],
@@ -59,7 +59,7 @@
   ],
   "web_accessible_resources": [
     {
-      "resources": ["ui/modal.html", "ui/tickets.html", "ui/tags.html", "ui/dupes.html", "ui/authrecords.html", "ui/was.html"],
+      "resources": ["ui/modal.html", "ui/tickets.html", "ui/tags.html", "ui/dupes.html", "ui/authrecords.html", "ui/groups.html", "ui/was.html"],
       "matches": [
         "https://qualysguard.qualys.com/*",
         "https://qualysguard.qualys.eu/*",

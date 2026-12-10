@@ -1,5 +1,7 @@
-// Service worker: context menu, and handing the page selection to the modal.
-// It never calls the Qualys API; extension pages do (they have DOMParser).
+// Service worker: context menu, handing the page selection to the modal, and sign-in.
+// The only Qualys calls it makes are the sign-in check (lib/signin.js), so a sign-in finishes
+// even if the popup closes. Everything else calls the API from extension pages (DOMParser).
+importScripts('lib/platforms.js', 'lib/accounts.js', 'lib/signin.js');
 const ROOT_ID = 'qaa-root';
 // Menu groups, one per Qualys app. Each group shows only on its app's URL paths
 // (Qualys TotalAppSec still lives under /was/). VMDR, GAV and CSAM share one group
@@ -20,6 +22,8 @@ const ACTIONS = {
   'qaa-sep-2': { group: 'vm', separator: true },
   'qaa-auth-add': { group: 'vm', feature: 'authrecords', mode: 'add', title: 'Add IPs to an auth record…' },
   'qaa-auth-move': { group: 'vm', feature: 'authrecords', mode: 'move', title: 'Move IPs between auth records…' },
+  'qaa-sep-3': { group: 'vm', separator: true },
+  'qaa-groups': { group: 'vm', feature: 'groups', mode: 'add', title: 'Add hosts to a scan group…' },
   'qaa-was-ignore': { group: 'was', feature: 'was', mode: 'ignore', title: 'Ignore web app findings…' },
   'qaa-was-restore': { group: 'was', feature: 'was', mode: 'restore', title: 'Restore ignored web app findings…' },
 };
@@ -56,6 +60,16 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
 const fromExtensionPage = (sender) => sender.url?.startsWith(chrome.runtime.getURL(''));
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  // Popup: sign in. Runs here so closing the popup doesn't cut it off. Only from the
+  // extension's own pages; the credentials never pass through a content script.
+  if (msg?.cmd === 'sign-in' && fromExtensionPage(sender) && msg.account) {
+    const { label, platformId, username, password } = msg.account;
+    if (typeof username === 'string' && typeof password === 'string' && qaaPlatform(platformId)) {
+      QaaSignin.run({ label: String(label || ''), platformId, username, password });
+    }
+    sendResponse(true);
+    return;
+  }
   if (!msg || !sender.tab) return;
   const tabId = sender.tab.id;
 

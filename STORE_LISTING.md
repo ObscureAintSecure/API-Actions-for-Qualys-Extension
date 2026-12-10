@@ -20,6 +20,7 @@ On VMDR, GAV and CSAM pages:
 - Add or remove a static tag on many assets at once
 - Find duplicate asset records for selected assets or the whole subscription, see which one looks like the primary, and purge the extras (tagging them first so you can track the purge)
 - Add IPs to an authentication record, or move IPs between records
+- Add hosts to a scan group (asset group)
 
 On TotalAppSec (WAS) pages:
 - Ignore or restore web app findings, with undo
@@ -33,11 +34,13 @@ Every change follows the same steps:
 4. Verify: each result is checked against Qualys afterward
 5. Log: a local activity log you can export as CSV
 
-Ticket, tag, authentication record and WAS changes can be undone from the same window; a purge can't be undone, so it asks for a typed confirmation. An "API calls" panel shows every call as it happens, and the popup shows Qualys's rate limits per API endpoint.
+Ticket, tag, authentication record, scan group and WAS changes can be undone from the same window; a purge can't be undone, so it asks for a typed confirmation. An "API calls" panel shows every call as it happens, and the popup shows Qualys's rate limits per API endpoint.
 
 Requirements:
 - A Qualys account with API access, on any Qualys platform (US, EU, India, Canada, UAE, UK, Australia, KSA, GOV)
 - The roles each action needs, usually Manager or Unit Manager, and module access such as Asset Management or WAS for some actions
+
+Handles multiple accounts and tracks API usage per account.
 
 Privacy: your API credentials stay in the browser's session storage (cleared when the browser closes) and are sent only to the Qualys API server for your platform. There's no analytics, no tracking, and no server of our own.
 
@@ -47,7 +50,7 @@ Not affiliated with, endorsed by, or sponsored by Qualys, Inc. Qualys is a trade
 Source code: https://github.com/ObscureAintSecure/API-Actions-for-Qualys-Extension -->
 
 ## Single purpose
-Runs Qualys API actions (ignore, ticket, tag, duplicate, authentication record and web app finding changes) on items the user selects in the Qualys web interface, with a preview and confirmation before each change.
+Runs Qualys API actions (ignore, ticket, tag, duplicate, authentication record, scan group and web app finding changes) on items the user selects in the Qualys web interface, with a preview and confirmation before each change.
 
 ## Permission justifications
 - **contextMenus**: Adds the "API Actions for Qualys" right-click menu on Qualys pages, where every action starts.

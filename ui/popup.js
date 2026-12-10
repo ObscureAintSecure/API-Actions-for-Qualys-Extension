@@ -38,6 +38,8 @@ async function init() {
   const { qaaPlatformId } = await chrome.storage.local.get('qaaPlatformId');
   if (qaaPlatformId) $('platform').value = qaaPlatformId;
   await render();
+  // A sign-in started earlier may still be running, or have finished while this was closed.
+  await showSignin(await signinProgress());
 }
 
 // Account used by this popup: the one named in the link, else the active one.
@@ -164,31 +166,51 @@ $('signin-btn').addEventListener('click', async () => {
   const granted = await chrome.permissions.request({ origins: [`https://${platform.api}/*`] });
   if (!granted) return msg('signin-msg', `The extension needs permission to reach ${platform.api}.`, 'bad');
 
+  // The check and the save run in the background worker (lib/signin.js), so closing this
+  // popup doesn't interrupt them. The account is saved only if Qualys accepts the login.
   const username = $('username').value.trim();
-  const saved = await QaaAccounts.upsert({
+  await chrome.runtime.sendMessage({ cmd: 'sign-in', account: {
     label: $('label').value.trim() || `${platform.id} ${username}`,
     platformId: platform.id,
     username,
     password: $('password').value,
-    company: '',
-    limits: null,
-  });
-  await chrome.storage.local.set({ qaaPlatformId: platform.id });
-  msg('signin-msg', 'Checking…');
-  QualysApi.useAccount(saved.id);
-  try {
-    const limits = await QualysApi.testConnection();
-    const company = await QualysApi.companyName();
-    await QaaAccounts.update(saved.id, { limits, company });
-  } catch (e) {
-    await QaaAccounts.remove(saved.id);
-    return msg('signin-msg', e.message, 'bad');
+  } });
+  $('password').value = '';
+  $('signin-btn').disabled = true;
+  showSignin(await signinProgress());
+});
+
+// Sign-in progress written by the background worker: { state: 'checking'|'ok'|'error', label, ... }.
+const signinProgress = async () => (await chrome.storage.session.get(QaaSignin.PROGRESS_KEY))[QaaSignin.PROGRESS_KEY] || null;
+
+async function showSignin(p) {
+  if (!p) return;
+  if (p.state === 'checking') {
+    msg('signin-msg', `Signing in as ${p.username} (${p.platformId})… You can close this window: sign-in keeps going and the result shows here next time.`);
+    $('signin').classList.remove('hidden');
+    return;
   }
-  for (const id of ['label', 'username', 'password']) $(id).value = '';
-  $('consent').checked = false;
+  // A finished result is shown once, then cleared.
+  await chrome.storage.session.remove(QaaSignin.PROGRESS_KEY);
+  if (p.state === 'ok') {
+    for (const id of ['label', 'username', 'password']) $(id).value = '';
+    $('consent').checked = false;
+    msg('signin-msg', '');
+    $('signin').classList.add('hidden');
+    await render();
+    msg('signed-in', `Signed in: ${p.label}${p.company ? ` (${p.company})` : ''}.`, 'ok');
+  } else {
+    $('signin').classList.remove('hidden');
+    $('label').value = p.label || '';
+    $('username').value = p.username || '';
+    if (p.platformId) $('platform').value = p.platformId;
+    msg('signin-msg', `Sign-in failed for ${p.username}: ${p.message} Enter the password and try again.`, 'bad');
+  }
   updateSigninBtn();
-  msg('signin-msg', '');
-  render();
+}
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'session' && changes[QaaSignin.PROGRESS_KEY]?.newValue) showSignin(changes[QaaSignin.PROGRESS_KEY].newValue);
 });
 
 // The log shows, exports and clears only the current account's runs, like the API status.
