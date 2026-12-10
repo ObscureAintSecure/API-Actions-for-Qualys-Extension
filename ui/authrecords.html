@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>API Actions for Qualys</title>
+  <link rel="stylesheet" href="ui.css">
+  <style>
+    html, body { background: transparent; height: 100%; }
+    body.overlay { background: rgba(20, 26, 36, 0.45); }
+    .dialog {
+      background: var(--bg);
+      max-width: 1060px;
+      margin: 4vh auto;
+      max-height: 92vh;
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 16px 18px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+    }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .x { border: 0; background: none; padding: 0 4px; color: var(--muted); }
+    .brand { font-size: 14px; font-weight: 600; color: var(--accent); }
+    .head { margin: -4px 0 4px; flex-wrap: nowrap; }
+    .acct { display: flex; gap: 5px; align-items: center; font-size: 13px; color: var(--muted); }
+    .acct label { margin: 0; font-weight: normal; }
+    .acct select { width: auto; max-width: 440px; font-size: 13px; padding: 1px 4px; }
+    .acct select:disabled { border-color: transparent; background: transparent; color: var(--fg); appearance: none; opacity: 1; }
+    .why { width: 20px; height: 20px; padding: 0; border-radius: 50%; font-size: 12px; line-height: 18px; }
+    .brand img { vertical-align: -4px; margin-right: 6px; }
+    progress { width: 100%; height: 14px; }
+    .run-scroll { max-height: 55vh; overflow: auto; border: 1px solid var(--line); border-radius: 4px; margin: 8px 0; }
+    .run-scroll table { margin: 0; }
+    .run-scroll thead th { position: sticky; top: 0; }
+    td.st { white-space: nowrap; font-weight: 600; }
+    tr.active td { background: #eef4ff; }
+    details pre { white-space: pre-wrap; font-size: 15px; max-height: 200px; overflow: auto; }
+  </style>
+</head>
+<body>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="title">
+    <div class="row head">
+      <div class="brand"><img src="../icons/icon32.png" alt="" width="18" height="18">API Actions for Qualys</div>
+      <span class="spacer"></span>
+      <div id="account-bar" class="acct hidden">
+        <label for="account">Account</label>
+        <select id="account"></select>
+        <button id="account-why" class="why hidden" type="button" aria-label="Why this account?">?</button>
+      </div>
+      <button class="x" id="close" title="Close" aria-label="Close">✕</button>
+    </div>
+    <h1 id="title">Auth records</h1>
+    <div id="account-note" class="box small hidden"></div>
+    <div id="msg"></div>
+
+    <!-- Step 1: pick IPs, type, record -->
+    <section id="step-edit">
+      <div class="row">
+        <label class="inline"><input type="radio" name="mode" value="add" checked> Add IPs to a record</label>
+        <label class="inline"><input type="radio" name="mode" value="move"> Move IPs to another record of the same type</label>
+      </div>
+      <div class="grid2">
+        <div>
+          <label for="in-ips">IPs or ranges (a.b.c.d or a.b.c.d-e.f.g.h), one per line or comma separated</label>
+          <textarea id="in-ips" spellcheck="false"></textarea>
+          <div class="row end" style="margin-top:6px">
+            <span class="small muted">Hosts picked on the page are added automatically by their IP.</span>
+            <button id="add">Add</button>
+          </div>
+        </div>
+        <div>
+          <label for="type">Record type</label>
+          <select id="type"></select>
+          <label for="record" id="record-label">Target record</label>
+          <select id="record"></select>
+          <p id="type-note" class="small muted"></p>
+        </div>
+      </div>
+
+      <h2>IPs <span id="item-count" class="muted"></span></h2>
+      <div class="run-scroll">
+        <table>
+          <thead><tr><th>IP / range</th><th>From</th><th>Covered today by</th><th></th></tr></thead>
+          <tbody id="items"></tbody>
+        </table>
+      </div>
+      <p id="no-items" class="muted small">No IPs yet.</p>
+      <div class="row end" style="margin-top:12px">
+        <button class="primary" id="review" disabled>Review changes</button>
+      </div>
+    </section>
+
+    <!-- Step 2: preview and confirm -->
+    <section id="step-preview" class="hidden">
+      <p>Qualys account: <strong id="p-account"></strong></p>
+      <p id="summary"></p>
+      <div id="blocked" class="box bad hidden">
+        <p style="margin-top:0"><strong>These can't be changed and will be skipped.</strong></p>
+        <ul id="blocked-list" class="small"></ul>
+      </div>
+      <div id="already" class="box hidden">
+        <p style="margin-top:0" class="small"><strong>Already done, nothing to send.</strong></p>
+        <ul id="already-list" class="small"></ul>
+      </div>
+      <h2>Per IP</h2>
+      <div class="run-scroll">
+        <table>
+          <thead><tr><th>IP / range</th><th>Now in (this type)</th><th>Will be in</th><th>Result</th></tr></thead>
+          <tbody id="p-rows"></tbody>
+        </table>
+      </div>
+      <h2>Per record</h2>
+      <table>
+        <thead><tr><th>Record</th><th>IPs added</th><th>IPs removed</th></tr></thead>
+        <tbody id="p-recs"></tbody>
+      </table>
+      <div id="split" class="box warn small hidden">
+        <p style="margin-top:0"><strong>These moves take addresses out of a stored range. Qualys splits the range around them.</strong></p>
+        <ul id="split-list"></ul>
+        <label class="inline"><input type="checkbox" id="split-ok"> Split these ranges</label>
+      </div>
+      <p id="order-note" class="small muted"></p>
+      <div class="row end">
+        <button id="back">Back</button>
+        <button class="primary" id="confirm"></button>
+      </div>
+    </section>
+
+    <!-- Step 3: running and results -->
+    <section id="step-run" class="hidden">
+      <p id="progress"></p>
+      <progress id="bar" value="0" max="1"></progress>
+      <p id="counts" class="small muted"></p>
+      <div class="run-scroll">
+        <table>
+          <thead><tr><th>Status</th><th>IP / range</th><th>Details</th></tr></thead>
+          <tbody id="run-rows"></tbody>
+        </table>
+      </div>
+      <p id="undo-note" class="small muted hidden"></p>
+      <div class="row end">
+        <button id="undo" class="hidden"></button>
+        <button class="primary hidden" id="done">Done</button>
+      </div>
+    </section>
+  </div>
+
+  <script src="../lib/platforms.js"></script>
+  <script src="../lib/accounts.js"></script>
+  <script src="../lib/qualys.js"></script>
+  <script src="../lib/activity.js"></script>
+  <script src="../lib/log.js"></script>
+  <script src="../lib/plan.js"></script>
+  <script src="../lib/shell.js"></script>
+  <script src="../lib/authrecords.js"></script>
+  <script src="authrecords.js"></script>
+</body>
+</html>

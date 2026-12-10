@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>API Actions for Qualys</title>
+  <link rel="stylesheet" href="ui.css">
+  <style>
+    html, body { background: transparent; height: 100%; }
+    body.overlay { background: rgba(20, 26, 36, 0.45); }
+    .dialog {
+      background: var(--bg);
+      max-width: 1060px;
+      margin: 4vh auto;
+      max-height: 92vh;
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 16px 18px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+    }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .x { border: 0; background: none; padding: 0 4px; color: var(--muted); }
+    .brand { font-size: 14px; font-weight: 600; color: var(--accent); }
+    .head { margin: -4px 0 4px; flex-wrap: nowrap; }
+    .acct { display: flex; gap: 5px; align-items: center; font-size: 13px; color: var(--muted); }
+    .acct label { margin: 0; font-weight: normal; }
+    .acct select { width: auto; max-width: 440px; font-size: 13px; padding: 1px 4px; }
+    .acct select:disabled { border-color: transparent; background: transparent; color: var(--fg); appearance: none; opacity: 1; }
+    .why { width: 20px; height: 20px; padding: 0; border-radius: 50%; font-size: 12px; line-height: 18px; }
+    .brand img { vertical-align: -4px; margin-right: 6px; }
+    progress { width: 100%; height: 14px; }
+    .run-scroll { max-height: 55vh; overflow: auto; border: 1px solid var(--line); border-radius: 4px; margin: 8px 0; }
+    .run-scroll table { margin: 0; }
+    .run-scroll thead th { position: sticky; top: 0; }
+    td.st { white-space: nowrap; font-weight: 600; }
+    tr.active td { background: #eef4ff; }
+    details pre { white-space: pre-wrap; font-size: 15px; max-height: 200px; overflow: auto; }
+    .grp { border: 1px solid var(--line); border-radius: 4px; padding: 6px 10px; margin: 10px 0; }
+    .grp h2 { margin-top: 4px; }
+    .scroll-x { overflow-x: auto; }
+    tr.primary td { background: var(--ok-bg); }
+    td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="title">
+    <div class="row head">
+      <div class="brand"><img src="../icons/icon32.png" alt="" width="18" height="18">API Actions for Qualys</div>
+      <span class="spacer"></span>
+      <div id="account-bar" class="acct hidden">
+        <label for="account">Account</label>
+        <select id="account"></select>
+        <button id="account-why" class="why hidden" type="button" aria-label="Why this account?">?</button>
+      </div>
+      <button class="x" id="close" title="Close" aria-label="Close">✕</button>
+    </div>
+    <h1 id="title">Find duplicate asset records</h1>
+    <div id="account-note" class="box small hidden"></div>
+    <div id="msg"></div>
+
+    <div class="box small">
+      Finding duplicates is read-only. The only changes this page can make are purging the scan data of records you
+      select (tagging them first), or, if you opt in, uninstalling the agent on Cloud Agent records. Both need a review and a typed confirmation.
+    </div>
+
+    <section id="step-edit">
+      <p id="sel-info" class="small"></p>
+      <label for="in-manual">Add host IDs, IPs, DNS names or NetBIOS names (optional, separated by spaces, commas or new lines)</label>
+      <textarea id="in-manual" spellcheck="false"></textarea>
+      <div class="row end" style="margin-top:8px">
+        <span id="parse-note" class="small muted"></span>
+        <span class="spacer"></span>
+        <button id="go" class="primary">Find duplicates</button>
+      </div>
+      <h2>Or check everything</h2>
+      <div class="row">
+        <p class="small muted spacer" style="margin:0">Reads every host record this account can see, 1,000 per API call, and groups the ones that share an IP, DNS name or NetBIOS name. No selection needed.</p>
+        <button id="scan">Scan whole subscription</button>
+      </div>
+    </section>
+
+    <section id="step-run" class="hidden">
+      <div class="row">
+        <p id="progress" class="spacer"></p>
+        <button id="stop">Stop</button>
+      </div>
+      <progress id="bar" value="0" max="1"></progress>
+    </section>
+
+    <section id="step-purge" class="hidden">
+      <h2 style="margin-top:0">Purge host records</h2>
+      <p>Qualys account: <strong id="pg-account"></strong></p>
+      <div class="box bad small">Purging deletes these host records' data in Qualys. It can't be undone. Qualys queues the purge and removes the data within 1 to 2 days, so the records stay visible until then.</div>
+      <div id="pg-notes"></div>
+      <div class="scroll-x">
+        <table>
+          <thead><tr><th>Host ID</th><th>IP</th><th>DNS</th><th>NetBIOS</th><th>Tracking</th><th>Last activity</th><th>Group</th><th>Note</th><th>Status</th></tr></thead>
+          <tbody id="pg-rows"></tbody>
+        </table>
+      </div>
+      <label for="pg-scope">Scan data to remove</label>
+      <p class="small muted" style="margin:0 0 4px">Purge removes the host's scan results (vulnerability and/or compliance). The asset itself stays in CSAM/GAV, which is why a tag can mark it until the purge finishes.</p>
+      <select id="pg-scope" style="width:auto">
+        <option value="vm">Vulnerability data (VM)</option>
+        <option value="vm,pc">Vulnerability and compliance data (VM and PC)</option>
+        <option value="pc">Compliance data only (PC)</option>
+      </select>
+      <div class="box warn small hidden" id="pg-agentbox">
+        <label class="inline"><input type="checkbox" id="pg-uninstall"> <span id="pg-agent-label"></span></label>
+        <p class="small" style="margin:4px 0 0">Uninstalling deletes the asset and its host record in Qualys right away, with its scan history; the agent removes itself at its next check-in. These records are not tagged, since the asset is deleted. Qualys's "re-provision the agent" option isn't available through the API.</p>
+      </div>
+      <div class="box small" id="pg-tagbox">
+        <label class="inline"><input type="checkbox" id="pg-tag-on" checked> Tag these assets first, so you can find them in Qualys until the purge finishes</label>
+        <div class="row" style="margin-top:6px">
+          <input type="text" id="pg-tag-name" value="purge" maxlength="255" style="max-width:240px" aria-label="Tag name">
+          <button id="pg-tag-find" type="button">Find tag</button>
+          <span id="pg-tag-info" class="small"></span>
+        </div>
+      </div>
+      <label for="pg-confirm">To confirm, type <strong id="pg-phrase"></strong></label>
+      <input type="text" id="pg-confirm" autocomplete="off" spellcheck="false" style="max-width:220px">
+      <p id="pg-progress" class="small"></p>
+      <div class="row end">
+        <button id="pg-back">Back to results</button>
+        <button class="primary" id="pg-go" disabled>Purge</button>
+      </div>
+    </section>
+
+    <section id="step-results" class="hidden">
+      <div class="row">
+        <h2 style="margin:0">Results <span id="res-count" class="muted"></span></h2>
+        <button id="why-score" class="why" type="button" aria-label="How the suggested primary is chosen" title="">?</button>
+        <span class="spacer"></span>
+        <button id="export">Export CSV</button>
+        <button id="purge-open" disabled>Review purge…</button>
+        <button id="again">New search</button>
+      </div>
+      <div id="score-note" class="box small hidden"></div>
+      <div id="notes"></div>
+      <div id="groups"></div>
+    </section>
+  </div>
+
+  <script src="../lib/platforms.js"></script>
+  <script src="../lib/accounts.js"></script>
+  <script src="../lib/qualys.js"></script>
+  <script src="../lib/activity.js"></script>
+  <script src="../lib/log.js"></script>
+  <script src="../lib/shell.js"></script>
+  <script src="../lib/tags.js"></script>
+  <script src="../lib/dupes.js"></script>
+  <script src="dupes.js"></script>
+</body>
+</html>

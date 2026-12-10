@@ -1,0 +1,231 @@
+const $ = (id) => document.getElementById(id);
+
+// Build DOM with textContent only: API data is never treated as HTML.
+const el = (tag, props = {}, ...kids) => {
+  const n = Object.assign(document.createElement(tag), props);
+  n.append(...kids);
+  return n;
+};
+const msg = (target, text, kind = '') => {
+  $(target).replaceChildren(text ? el('div', { className: `box ${kind}`, textContent: text }) : '');
+};
+
+const params = new URLSearchParams(location.search);
+
+// The content script answers a ping only on Qualys pages it runs on. Tabs opened
+// before the extension was installed or updated don't have it until reloaded.
+async function onQualysPage() {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (!tab?.id) return false;
+  try {
+    const r = await chrome.tabs.sendMessage(tab.id, { cmd: 'ping' }, { frameId: 0 });
+    return !!r?.ok;
+  } catch {
+    return false;
+  }
+}
+
+$('about-version').textContent = `Version ${chrome.runtime.getManifest().version}`;
+$('about-open').addEventListener('click', () => $('about').showModal());
+$('about-close').addEventListener('click', () => $('about').close());
+
+async function init() {
+  if (!(await onQualysPage())) {
+    $('off-qualys').classList.remove('hidden');
+    return;
+  }
+  for (const p of QAA_PLATFORMS) $('platform').append(el('option', { value: p.id, textContent: `${p.id} (${p.api})` }));
+  const { qaaPlatformId } = await chrome.storage.local.get('qaaPlatformId');
+  if (qaaPlatformId) $('platform').value = qaaPlatformId;
+  await render();
+}
+
+// Account used by this popup: the one named in the link, else the active one.
+async function currentAccount() {
+  const { accounts, activeId } = await QaaAccounts.load();
+  return accounts.find((a) => a.id === params.get('account')) || accounts.find((a) => a.id === activeId) || null;
+}
+
+async function render() {
+  const { accounts, activeId } = await QaaAccounts.load();
+  $('accounts-wrap').classList.toggle('hidden', !accounts.length);
+  $('accounts-summary').textContent = `Accounts (${accounts.length} signed in)`;
+  $('accounts').replaceChildren(...accounts.map((a) => {
+    const radio = el('input', { type: 'radio', name: 'active', checked: a.id === activeId, title: 'Use this account' });
+    radio.addEventListener('change', async () => { await QaaAccounts.setActive(a.id); render(); });
+    const out = el('button', { textContent: 'Sign out' });
+    out.addEventListener('click', async () => { await QaaAccounts.remove(a.id); render(); });
+    return el('tr', {},
+      el('td', {}, radio),
+      el('td', { textContent: a.label }),
+      el('td', { textContent: `${a.username} · ${a.platformId}` }),
+      el('td', { textContent: a.company || '' }),
+      el('td', {}, out),
+    );
+  }));
+
+  const acc = await currentAccount();
+  if (!acc) {
+    $('main').classList.add('hidden');
+    showAdd(false);
+    return;
+  }
+  QualysApi.useAccount(acc.id);
+  $('signin').classList.add('hidden');
+  $('main').classList.remove('hidden');
+  $('who').textContent = QaaAccounts.describe(acc);
+  statusAccId = acc.id;
+  logAcc = acc;
+  renderApiStatus();
+  renderLog();
+}
+
+function showAdd(cancellable) {
+  $('signin').classList.remove('hidden');
+  $('cancel-add').classList.toggle('hidden', !cancellable);
+}
+$('add-account').addEventListener('click', () => { showAdd(true); $('label').focus(); });
+$('cancel-add').addEventListener('click', () => $('signin').classList.add('hidden'));
+
+// "API status" box: the last call's outcome and Qualys's rate-limit headers for the current
+// account, saved by lib/qualys.js after every call (any window). Check now makes one small call.
+let statusAccId = null;
+const ago = (ms) => {
+  const s = Math.round(ms / 1000);
+  if (s < 60) return `${s}s ago`;
+  if (s < 3600) return `${Math.round(s / 60)} min ago`;
+  return `${Math.round(s / 3600)} h ago`;
+};
+const span = (sec) => {
+  const n = Number(sec);
+  if (!n) return '';
+  if (n % 3600 === 0) return `${n / 3600} hour${n === 3600 ? '' : 's'}`;
+  if (n % 60 === 0) return `${n / 60} min`;
+  return `${n}s`;
+};
+async function renderApiStatus() {
+  if (!statusAccId) return;
+  const st = await QualysApi.apiStatus(statusAccId);
+  const out = [];
+  if (!st?.last) {
+    out.push(el('div', { className: 'muted', textContent: 'No API calls yet in this browser session. Check now makes one small call.' }));
+  } else {
+    const last = st.last;
+    out.push(el('div', {
+      className: last.ok ? '' : 'status-bad',
+      textContent: `Last call: ${last.name}, ${ago(Date.now() - last.at)}, ${last.ok ? 'OK' : `failed: ${last.error}`}`,
+    }));
+    // Qualys applies limits per subscription and per API endpoint, so show each endpoint's last reading.
+    const rows = Object.entries(st.endpoints || {}).sort((a, b) => b[1].at - a[1].at);
+    if (rows.length) {
+      out.push(el('table', { className: 'api-limits' },
+        el('thead', {}, el('tr', {},
+          el('th', { textContent: 'Endpoint' }), el('th', { textContent: 'Calls left' }),
+          el('th', { textContent: 'Concurrent' }), el('th', { textContent: 'Read' }))),
+        el('tbody', {}, ...rows.map(([name, e]) => {
+          const l = e.limits || {};
+          const has = l.limit && l.remaining != null;
+          const low = has && Number(l.remaining) <= Math.max(5, Number(l.limit) * 0.1);
+          const wait = Number(l.toWaitSec) - Math.round((Date.now() - e.at) / 1000);
+          const left = !has ? 'no limit info from Qualys'
+            : Number(l.toWaitSec) > 0 && wait > 0 ? `limit reached, wait ~${wait}s`
+              : `${l.remaining} of ${l.limit}${span(l.windowSec) ? ` per ${span(l.windowSec)}` : ''}`;
+          return el('tr', {},
+            el('td', { textContent: name }),
+            el('td', { className: !has ? 'muted' : low || wait > 0 ? 'status-warn' : '', textContent: left }),
+            el('td', { className: l.concurrencyLimit ? '' : 'muted', textContent: l.concurrencyLimit ? `${l.concurrencyRunning ?? '?'} of ${l.concurrencyLimit}` : '-' }),
+            el('td', { className: 'muted', textContent: ago(Date.now() - e.at) }));
+        }))));
+    }
+  }
+  out.push(el('div', { className: 'muted', textContent: 'Qualys counts limits per API endpoint, shared by every API user in the subscription. Values are from this extension\'s latest call to each endpoint; Check now reads Host list.' }));
+  $('api-status-lines').replaceChildren(...out);
+}
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'session' && statusAccId && changes[QualysApi.statusKey(statusAccId)]) renderApiStatus();
+});
+$('api-check').addEventListener('click', async () => {
+  $('api-check').disabled = true;
+  try {
+    await QualysApi.testConnection();
+  } catch { /* the failure is saved and shown by renderApiStatus */ }
+  $('api-check').disabled = false;
+  renderApiStatus();
+});
+
+const updateSigninBtn = () => {
+  $('signin-btn').disabled = !($('consent').checked && $('username').value.trim() && $('password').value);
+};
+for (const id of ['consent', 'username', 'password']) $(id).addEventListener('input', updateSigninBtn);
+
+$('signin-btn').addEventListener('click', async () => {
+  const platform = qaaPlatform($('platform').value);
+  // permissions.request must run first, inside the click gesture.
+  const granted = await chrome.permissions.request({ origins: [`https://${platform.api}/*`] });
+  if (!granted) return msg('signin-msg', `The extension needs permission to reach ${platform.api}.`, 'bad');
+
+  const username = $('username').value.trim();
+  const saved = await QaaAccounts.upsert({
+    label: $('label').value.trim() || `${platform.id} ${username}`,
+    platformId: platform.id,
+    username,
+    password: $('password').value,
+    company: '',
+    limits: null,
+  });
+  await chrome.storage.local.set({ qaaPlatformId: platform.id });
+  msg('signin-msg', 'Checking…');
+  QualysApi.useAccount(saved.id);
+  try {
+    const limits = await QualysApi.testConnection();
+    const company = await QualysApi.companyName();
+    await QaaAccounts.update(saved.id, { limits, company });
+  } catch (e) {
+    await QaaAccounts.remove(saved.id);
+    return msg('signin-msg', e.message, 'bad');
+  }
+  for (const id of ['label', 'username', 'password']) $(id).value = '';
+  $('consent').checked = false;
+  updateSigninBtn();
+  msg('signin-msg', '');
+  render();
+});
+
+// The log shows, exports and clears only the current account's runs, like the API status.
+let logAcc = null;
+async function renderLog() {
+  if (!logAcc) return;
+  const log = await QaaLog.forAccount(logAcc);
+  $('log-who').textContent = `for ${logAcc.label} (${log.length})`;
+  if (!log.length) return $('log').replaceChildren(el('p', { className: 'muted small', textContent: 'No actions yet for this account.' }));
+  $('log').replaceChildren(el('table', {},
+    el('thead', {}, el('tr', {}, ...['When', 'Action', 'Items', 'Verified'].map((h) => el('th', { textContent: h })))),
+    el('tbody', {}, ...log.slice(0, 20).map((e) => {
+      const ok = (e.results || []).filter((r) => r.outcome === 'verified').length;
+      return el('tr', { title: e.comment },
+        el('td', { textContent: new Date(e.at).toLocaleString() }),
+        el('td', { textContent: e.action }),
+        el('td', { textContent: String(e.results?.length || 0) }),
+        el('td', { textContent: `${ok}/${e.results?.length || 0}` }),
+      );
+    })),
+  ));
+}
+
+$('export').addEventListener('click', async () => {
+  if (!logAcc) return;
+  const csv = QaaLog.toCsv(await QaaLog.forAccount(logAcc));
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  const tag = String(logAcc.label || logAcc.platformId).replace(/[^A-Za-z0-9_-]+/g, '-').slice(0, 30);
+  el('a', { href: url, download: `qualys-api-actions-log-${tag}-${new Date().toISOString().slice(0, 10)}.csv` }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+});
+
+$('clear').addEventListener('click', async () => {
+  if (!logAcc) return;
+  if (!confirm(`Delete the local activity log for ${logAcc.label}? Other accounts' entries are kept. This cannot be undone. Qualys keeps its own ticket history.`)) return;
+  await QaaLog.clearAccount(logAcc);
+  renderLog();
+});
+
+init();

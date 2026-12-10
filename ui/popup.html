@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>API Actions for Qualys</title>
+  <link rel="stylesheet" href="ui.css">
+  <style>
+    body { width: 560px; padding: 12px; }
+    #accounts-wrap > summary, #log-wrap > summary { cursor: pointer; font-weight: 600; margin: 4px 0 6px; }
+    #log-wrap { margin-top: 10px; }
+    .title { margin-bottom: 8px; flex-wrap: nowrap; }
+    .title h1 { margin: 0; display: flex; align-items: center; gap: 8px; }
+    .link { border: 0; background: none; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; }
+    dialog { width: 520px; max-width: 95vw; border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; }
+    dialog::backdrop { background: rgba(20, 26, 36, 0.45); }
+    dialog ul { margin: 4px 0 8px; padding-left: 20px; }
+  </style>
+</head>
+<body>
+  <div class="row title">
+    <h1><img src="../icons/icon32.png" alt="" width="24" height="24">API Actions for Qualys</h1>
+    <span class="spacer"></span>
+    <button class="link small" id="about-open" type="button">About</button>
+  </div>
+
+  <!-- Shown when the active tab isn't a Qualys page this extension runs on. -->
+  <section id="off-qualys" class="hidden">
+    <div class="box">
+      <p><strong>Open a Qualys page to use this extension.</strong></p>
+      <p>Then click the extension icon again, or right-click on the Qualys page and pick API Actions for Qualys.</p>
+      <p class="small muted">Already on a Qualys page? Reload it once after installing or updating the extension.</p>
+    </div>
+  </section>
+
+  <dialog id="about" aria-labelledby="about-title">
+    <div class="row title">
+      <h1 id="about-title"><img src="../icons/icon32.png" alt="" width="24" height="24">About</h1>
+      <span class="spacer"></span>
+      <button class="link small" id="about-close" type="button">Close</button>
+    </div>
+    <p>API Actions for Qualys adds actions the Qualys UI doesn't offer or makes slow, by calling the Qualys API with your own Qualys API account.</p>
+    <p>It's a browser extension, not part of Qualys, and not affiliated with or endorsed by Qualys.</p>
+    <p><strong>What it can do</strong></p>
+    <ul>
+      <li>Ignore or restore vulnerabilities on specific hosts</li>
+      <li>Edit remediation tickets in bulk</li>
+      <li>Add or remove a tag on assets</li>
+      <li>Find duplicate records of an asset</li>
+      <li>Add IPs to an authentication record, or move them between records</li>
+      <li>Ignore or restore web app (WAS) findings</li>
+    </ul>
+    <p><strong>How it works</strong></p>
+    <ul>
+      <li>Right-click on a Qualys page, pick an action, and check the preview. Nothing changes until you confirm.</li>
+      <li>After a change, it reads the result back from Qualys to confirm it took effect.</li>
+      <li>Your API username and password stay in browser session storage and are deleted when the browser closes. They're sent only to your Qualys platform's API server.</li>
+      <li>No analytics or tracking. A local activity log of your actions stays on this computer.</li>
+    </ul>
+    <p class="small muted" id="about-version"></p>
+  </dialog>
+
+  <!-- Collapsed by default so account names aren't on screen when someone else sees the popup. -->
+  <details id="accounts-wrap" class="hidden">
+    <summary id="accounts-summary">Accounts</summary>
+    <p class="small muted">Using: <strong id="who"></strong></p>
+    <table>
+      <thead><tr><th>Active</th><th>Label</th><th>User and platform</th><th>Company</th><th></th></tr></thead>
+      <tbody id="accounts"></tbody>
+    </table>
+    <div class="row end"><button id="add-account">Add account</button></div>
+  </details>
+
+  <section id="signin" class="hidden">
+    <h2 style="margin-top:4px">Add a Qualys API account</h2>
+    <div class="box">
+      <p><strong>Before you sign in</strong></p>
+      <p>This extension uses your Qualys <strong>API</strong> username and password to call the Qualys API for you.</p>
+      <p>They're kept in browser session storage and deleted when you close the browser. They're sent only to your platform's Qualys API server, never to the developer or anyone else. No analytics or tracking.</p>
+      <p>The account needs API access. Most actions need the Manager or Unit Manager role, and some need module access such as Asset Management or WAS. If you sign in to Qualys with SSO, you probably don't have an API password. Ask your Qualys admin for an API-enabled account.</p>
+    </div>
+    <label class="inline"><input type="checkbox" id="consent"> I understand and agree.</label>
+    <label for="label">Label (shown when you pick an account, e.g. "Prod" or "Sandbox")</label>
+    <input type="text" id="label" autocomplete="off" maxlength="40">
+    <label for="platform">Platform</label>
+    <select id="platform"></select>
+    <p class="small muted">Not sure? Your Qualys URL shows it. See qualys.com/platform-identification.</p>
+    <label for="username">API username</label>
+    <input type="text" id="username" autocomplete="off" spellcheck="false">
+    <label for="password">API password</label>
+    <input type="password" id="password" autocomplete="off">
+    <div class="row end" style="margin-top:10px; flex-wrap:nowrap">
+      <!-- Status ("Checking…", errors) sits next to the button so it's seen without scrolling. -->
+      <div id="signin-msg" style="flex:1"></div>
+      <button id="cancel-add" class="hidden">Cancel</button>
+      <button class="primary" id="signin-btn" disabled>Sign in</button>
+    </div>
+  </section>
+
+  <section id="main" class="hidden">
+    <div id="api-status" class="box small">
+      <div class="row">
+        <strong>API status</strong>
+        <span class="spacer"></span>
+        <button class="link small" id="api-check" type="button" title="Makes one small API call, which counts toward the limit">Check now</button>
+      </div>
+      <div id="api-status-lines"></div>
+    </div>
+
+    <p class="small muted">Right-click on a Qualys page to use the actions.</p>
+
+    <details id="log-wrap">
+      <summary>Activity log <span id="log-who" class="muted small"></span></summary>
+      <div id="log"></div>
+      <div class="row end">
+        <button id="export">Export CSV</button>
+        <button id="clear">Clear log</button>
+      </div>
+    </details>
+  </section>
+
+  <script src="../lib/platforms.js"></script>
+  <script src="../lib/accounts.js"></script>
+  <script src="../lib/qualys.js"></script>
+  <script src="../lib/log.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,78 @@
+:root {
+  --fg: #1d2430;
+  --muted: #5d6675;
+  --line: #d5dae2;
+  --bg: #ffffff;
+  --tint: #f4f6f9;
+  --accent: #1f5fbf;
+  --warn-bg: #fff6e0;
+  --warn-line: #e8c66a;
+  --bad-bg: #fdecec;
+  --bad-line: #e5a3a3;
+  --ok-bg: #e9f6ec;
+  --ok-line: #9fd0aa;
+  font: 17px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--fg);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); }
+h1 { font-size: 19px; margin: 0 0 8px; }
+h2 { font-size: 17px; margin: 16px 0 6px; }
+p { margin: 6px 0; }
+.muted { color: var(--muted); }
+.small { font-size: 16px; }
+
+label { display: block; margin: 8px 0 3px; font-weight: 600; }
+label.inline { display: flex; gap: 6px; align-items: flex-start; font-weight: normal; }
+input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; margin: 3px 0 0; flex: none; }
+input[type="text"], input[type="password"], input[type="number"], select, textarea {
+  width: 100%;
+  padding: 5px 7px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font: inherit;
+  background: #fff;
+}
+textarea { resize: vertical; min-height: 48px; }
+
+button {
+  font: inherit;
+  padding: 5px 12px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--tint);
+  cursor: pointer;
+}
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button:disabled { opacity: 0.5; cursor: default; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.row.end { justify-content: flex-end; }
+.spacer { flex: 1; }
+
+.box { border: 1px solid var(--line); background: var(--tint); border-radius: 4px; padding: 8px 10px; margin: 8px 0; }
+.box.warn { background: var(--warn-bg); border-color: var(--warn-line); }
+.box.bad { background: var(--bad-bg); border-color: var(--bad-line); }
+.box.ok { background: var(--ok-bg); border-color: var(--ok-line); }
+
+table { width: 100%; border-collapse: collapse; margin: 6px 0; }
+th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; background: var(--tint); }
+td.flag { color: #8a5a00; font-size: 16px; }
+tr.extra td { background: var(--warn-bg); }
+.status-ok { color: #1c7a35; font-weight: 600; }
+.status-bad { color: #b42318; font-weight: 600; }
+.status-warn { color: #8a5a00; font-weight: 600; }
+.hidden { display: none !important; }
+
+/* "API calls" panel under the status message (lib/activity.js). */
+.api-activity { margin: 4px 0 8px; color: var(--muted); }
+.api-activity summary { cursor: pointer; }
+.api-activity-list { margin: 4px 0 0; padding: 6px 8px 6px 28px; max-height: 180px; overflow: auto; border: 1px solid var(--line); border-radius: 4px; background: var(--tint); font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+.api-activity-list li { margin: 1px 0; word-break: break-all; }
+.api-activity-list li.api-failed { color: #b42318; }
+.api-activity-list li.api-waiting { color: var(--fg); }
+
+/* Popup API status: per-endpoint limits table. */
+.api-limits { margin: 6px 0; font-size: 12px; }
+.api-limits th, .api-limits td { padding: 2px 6px; }

@@ -1,0 +1,79 @@
+{
+  "manifest_version": 3,
+  "name": "API Actions for Qualys",
+  "version": "0.2.0",
+  "description": "Qualys actions the UI lacks: per-host ignore, tickets, tags, duplicates, auth record IPs, WAS findings. Not affiliated with Qualys.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": ["contextMenus", "storage"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "ui/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://qualysguard.qualys.com/*",
+        "https://qualysguard.qualys.eu/*",
+        "https://qualysguard.gov1.qualys.us/*",
+        "https://*.apps.qualys.com/*",
+        "https://*.apps.qualys.eu/*",
+        "https://*.apps.qualys.it/*",
+        "https://*.apps.qualys.in/*",
+        "https://*.apps.qualys.ca/*",
+        "https://*.apps.qualys.ae/*",
+        "https://*.apps.qualys.co.uk/*",
+        "https://*.apps.qualys.com.au/*",
+        "https://*.apps.qualysksa.com/*"
+      ],
+      "js": ["lib/platforms.js", "content/readers.js", "content/tags.js", "content/authrecords.js", "content/was.js", "content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "optional_host_permissions": [
+    "https://qualysapi.qualys.com/*",
+    "https://qualysapi.qg2.apps.qualys.com/*",
+    "https://qualysapi.qg3.apps.qualys.com/*",
+    "https://qualysapi.qg4.apps.qualys.com/*",
+    "https://qualysapi.gov1.qualys.us/*",
+    "https://qualysapi.qualys.eu/*",
+    "https://qualysapi.qg2.apps.qualys.eu/*",
+    "https://qualysapi.qg3.apps.qualys.it/*",
+    "https://qualysapi.qg1.apps.qualys.in/*",
+    "https://qualysapi.qg1.apps.qualys.ca/*",
+    "https://qualysapi.qg1.apps.qualys.ae/*",
+    "https://qualysapi.qg1.apps.qualys.co.uk/*",
+    "https://qualysapi.qg1.apps.qualys.com.au/*",
+    "https://qualysapi.qg1.apps.qualysksa.com/*"
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["ui/modal.html", "ui/tickets.html", "ui/tags.html", "ui/dupes.html", "ui/authrecords.html", "ui/was.html"],
+      "matches": [
+        "https://qualysguard.qualys.com/*",
+        "https://qualysguard.qualys.eu/*",
+        "https://qualysguard.gov1.qualys.us/*",
+        "https://*.apps.qualys.com/*",
+        "https://*.apps.qualys.eu/*",
+        "https://*.apps.qualys.it/*",
+        "https://*.apps.qualys.in/*",
+        "https://*.apps.qualys.ca/*",
+        "https://*.apps.qualys.ae/*",
+        "https://*.apps.qualys.co.uk/*",
+        "https://*.apps.qualys.com.au/*",
+        "https://*.apps.qualysksa.com/*"
+      ]
+    }
+  ]
+}
