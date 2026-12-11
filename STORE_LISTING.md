@@ -46,8 +46,7 @@ Privacy: your API credentials stay in the browser's session storage (cleared whe
 
 Not affiliated with, endorsed by, or sponsored by Qualys, Inc. Qualys is a trademark of Qualys, Inc.
 
-<!-- Add after the repo is public (a private repo link is a 404 for reviewers and users):
-Source code: https://github.com/ObscureAintSecure/API-Actions-for-Qualys-Extension -->
+Source code: https://github.com/ObscureAintSecure/API-Actions-for-Qualys-Extension
 
 ## Single purpose
 Runs Qualys API actions (ignore, ticket, tag, duplicate, authentication record, scan group and web app finding changes) on items the user selects in the Qualys web interface, with a preview and confirmation before each change.
@@ -76,4 +75,4 @@ Keep the gist in sync with `PRIVACY.md` when that file changes.
 ## Assets needed
 - Store icon 128x128: `icons/icon128.png`
 - At least one screenshot, 1280x800 or 640x400. Blur or replace any real tenant data (hostnames, IPs, asset names, tags, company names, usernames). Good candidates: the right-click menu on a VMDR list, an ignore preview, the duplicate finder results.
-- The source code link is commented out in the description until the GitHub repo is public. Leave it out of the first submission.
+- Listing URLs (repo public since 2026-12-11): Homepage https://github.com/ObscureAintSecure/API-Actions-for-Qualys-Extension, Support https://github.com/ObscureAintSecure/API-Actions-for-Qualys-Extension/issues
