@@ -65,8 +65,13 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg?.cmd === 'sign-in' && fromExtensionPage(sender) && msg.account) {
     const { label, platformId, username, password } = msg.account;
     if (typeof username === 'string' && typeof password === 'string' && qaaPlatform(platformId)) {
-      QaaSignin.run({ label: String(label || ''), platformId, username, password });
+      QaaSignin.start({ label: String(label || ''), platformId, username, password });
     }
+    sendResponse(true);
+    return;
+  }
+  if (msg?.cmd === 'sign-in-cancel' && fromExtensionPage(sender)) {
+    QaaSignin.cancel(['denied', 'interrupted'].includes(msg.reason) ? msg.reason : 'denied');
     sendResponse(true);
     return;
   }

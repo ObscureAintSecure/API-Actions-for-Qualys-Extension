@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "API Actions for Qualys",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Use Qualys API to improve your UI experience. Right-click menu on Qualys pages. Preview every change. Not affiliated with Qualys.",
   "icons": {
     "16": "icons/icon16.png",

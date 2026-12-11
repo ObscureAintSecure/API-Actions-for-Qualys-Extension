@@ -43,7 +43,7 @@ async function init() {
   if (qaaPlatformId) $('platform').value = qaaPlatformId;
   await render();
   // A sign-in started earlier may still be running, or have finished while this was closed.
-  await showSignin(await signinProgress());
+  await showSignin(await signinProgress(), true);
 }
 
 // Account used by this popup: the one named in the link, else the active one.
@@ -167,20 +167,24 @@ for (const id of ['consent', 'username', 'password']) $(id).addEventListener('in
 
 $('signin-btn').addEventListener('click', async () => {
   const platform = qaaPlatform($('platform').value);
-  // permissions.request must run first, inside the click gesture.
-  const granted = await chrome.permissions.request({ origins: [`https://${platform.api}/*`] });
-  if (!granted) return msg('signin-msg', `The extension needs permission to reach ${platform.api}.`, 'bad');
-
+  const username = $('username').value.trim();
   // The check and the save run in the background worker (lib/signin.js), so closing this
   // popup doesn't interrupt them. The account is saved only if Qualys accepts the login.
-  const username = $('username').value.trim();
-  $('signin').classList.add('hidden');
-  await chrome.runtime.sendMessage({ cmd: 'sign-in', account: {
+  // Chrome's permission prompt (first sign-in per platform) closes this popup, so the worker
+  // gets the sign-in first and starts it once the permission is granted. Both calls start
+  // here, inside the click gesture that permissions.request needs.
+  const sent = chrome.runtime.sendMessage({ cmd: 'sign-in', account: {
     label: $('label').value.trim() || `${platform.id} ${username}`,
     platformId: platform.id,
     username,
     password: $('password').value,
   } });
+  const asked = chrome.permissions.request({ origins: [`https://${platform.api}/*`] });
+  await sent;
+  if (!(await asked)) {
+    await chrome.runtime.sendMessage({ cmd: 'sign-in-cancel', reason: 'denied' });
+    return;
+  }
   $('password').value = '';
   $('signin-btn').disabled = true;
   showSignin(await signinProgress());
@@ -189,8 +193,24 @@ $('signin-btn').addEventListener('click', async () => {
 // Sign-in progress written by the background worker: { state: 'checking'|'ok'|'error', label, ... }.
 const signinProgress = async () => (await chrome.storage.session.get(QaaSignin.PROGRESS_KEY))[QaaSignin.PROGRESS_KEY] || null;
 
-async function showSignin(p) {
+// opening: true when called as the popup opens, false for live updates.
+async function showSignin(p, opening = false) {
   if (!p) return;
+  if (p.state === 'waiting') {
+    const api = qaaPlatform(p.platformId)?.api;
+    if (opening) {
+      // The prompt is gone by the time the popup reopens. Granted but still waiting means the
+      // worker lost the sign-in (it was stopped); not granted means it was denied or dismissed.
+      // Either way the worker turns this into an error, which shows through onChanged.
+      const granted = api && await chrome.permissions.contains({ origins: [`https://${api}/*`] });
+      await chrome.runtime.sendMessage({ cmd: 'sign-in-cancel', reason: granted ? 'interrupted' : 'denied' });
+      return;
+    }
+    $('signin').classList.add('hidden');
+    $('signin-progress').textContent = `Waiting for you to allow access to ${api} in Chrome's prompt. The sign-in starts as soon as you allow it.`;
+    $('signin-progress').classList.remove('hidden');
+    return;
+  }
   if (p.state === 'checking') {
     // Only the progress line shows: the form would look like nothing is happening.
     $('signin').classList.add('hidden');
