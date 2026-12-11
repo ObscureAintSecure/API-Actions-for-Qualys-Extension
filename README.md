@@ -42,10 +42,7 @@ Ignore or restore web app findings, with a live view of each API call.
 
 ### From the Chrome Web Store
 
-Coming soon: the extension is in review. The link will be here once it's live.
-<!-- When live: replace the line above with
-[Install from the Chrome Web Store](https://chromewebstore.google.com/detail/<item-id>)
-Store installs update automatically. Edge can install it too, after turning on "Allow extensions from other stores". -->
+[Install API Actions for Qualys from the Chrome Web Store](https://chromewebstore.google.com/detail/api-actions-for-qualys/eggobkpeelgokcblegipocmidnpeeekg). Store installs update automatically. Edge can install it too, after turning on "Allow extensions from other stores".
 
 ### From source
 
@@ -80,3 +77,7 @@ The full, step-by-step explanation is in [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORK
 - Qualys only accepts IPs in the subscription's VM IP list. Hosts outside it (often Cloud Agent-only) can be targeted by full DNS name instead, if you opt in; any extra host that name matches is shown afterward with an undo button.
 - Results are verified with the host detection API (`include_ignored=1`) by host ID.
 - Credentials live in `chrome.storage.session` (cleared when the browser closes) and are sent only to your platform's API host.
+
+## Contributing
+
+Pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first: it covers setup and the rules for code that changes Qualys data. Report security problems privately, as described in [SECURITY.md](SECURITY.md).
