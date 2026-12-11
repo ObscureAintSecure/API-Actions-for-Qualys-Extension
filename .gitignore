@@ -2,3 +2,4 @@ dist/
 # Local dev notes about a specific Qualys tenant
 .claude/
 CLAUDE.local.md
+CLAUDE.md
