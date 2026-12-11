@@ -9,14 +9,52 @@ Actions:
 - **Add or remove a static tag** on selected assets.
 - **Find duplicate records of an asset** (same IP, DNS or NetBIOS name) and see which one looks like the primary, for selected assets or the whole subscription. Optionally purge the extra records after a preview and a typed confirmation.
 - **Add IPs to an authentication record**, or move them from one record to another.
-- **Add hosts to a scan group** (asset group).
+- **Add hosts to a scan group** (asset group), or find hosts whose IP is in no scan group, with a suggested group for each.
 - **Ignore or restore web app (WAS) findings.**
 
 Every change is previewed, confirmed, checked against Qualys afterward, and logged locally.
 
 Not affiliated with, endorsed by, or sponsored by Qualys, Inc.
 
-**Status: in development (0.2.0). Ignore/restore has been run on a non-production subscription; the other actions haven't been run live yet.**
+## Screenshots
+
+Sign in with one or more Qualys API accounts. The popup shows the active account, API calls left per endpoint, and an activity log.
+
+![Popup: add an account, and the signed-in view with API status](docs/images/popup-accounts.jpg)
+
+Right-click on a Qualys page. The menu shows only the actions for the app you're in.
+
+![Right-click menu in TotalAppSec and in VMDR/GAV/CSAM](docs/images/right-click-menus.jpg)
+
+Find duplicate asset records for selected hosts or the whole subscription.
+
+![Find duplicate asset records](docs/images/find-duplicates.jpg)
+
+Add hosts to a scan group, or find hosts whose IP is in no scan group.
+
+![Add hosts to a scan group](docs/images/add-hosts-scan-group.jpg)
+
+Ignore or restore web app findings, with a live view of each API call.
+
+![Ignore web app findings](docs/images/ignore-web-app-findings.jpg)
+
+## Install
+
+### From the Chrome Web Store
+
+Coming soon: the extension is in review. The link will be here once it's live.
+<!-- When live: replace the line above with
+[Install from the Chrome Web Store](https://chromewebstore.google.com/detail/<item-id>)
+Store installs update automatically. Edge can install it too, after turning on "Allow extensions from other stores". -->
+
+### From source
+
+1. Get the code: `git clone https://github.com/ObscureAintSecure/API-Actions-for-Qualys-Extension.git`, or **Code** → **Download ZIP** on GitHub and unzip it.
+2. Go to `chrome://extensions` (or `edge://extensions`) and turn on **Developer mode**.
+3. Click **Load unpacked** and pick the folder that has `manifest.json` in it.
+4. Reload any open Qualys tabs.
+
+A source install doesn't update itself. To update, pull or download again, then click the reload icon on the extension's card in `chrome://extensions`.
 
 ## Requirements
 
@@ -42,9 +80,3 @@ The full, step-by-step explanation is in [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORK
 - Qualys only accepts IPs in the subscription's VM IP list. Hosts outside it (often Cloud Agent-only) can be targeted by full DNS name instead, if you opt in; any extra host that name matches is shown afterward with an undo button.
 - Results are verified with the host detection API (`include_ignored=1`) by host ID.
 - Credentials live in `chrome.storage.session` (cleared when the browser closes) and are sent only to your platform's API host.
-
-## Install from source
-
-1. Go to `chrome://extensions` (or `edge://extensions`) and turn on **Developer mode**.
-2. Click **Load unpacked** and pick this folder.
-3. Reload any open Qualys tabs.
