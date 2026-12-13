@@ -54,6 +54,17 @@ button:disabled { opacity: 0.5; cursor: default; }
 .box.warn { background: var(--warn-bg); border-color: var(--warn-line); }
 .box.bad { background: var(--bad-bg); border-color: var(--bad-line); }
 .box.ok { background: var(--ok-bg); border-color: var(--ok-line); }
+/* Work in progress (msg(text, 'busy')): spinner and bold text, so a lookup is obvious. */
+.box.busy { border-color: var(--accent); font-weight: 600; display: flex; align-items: center; gap: 10px; }
+.box.busy::before {
+  content: ''; flex: none; width: 14px; height: 14px; border-radius: 50%;
+  border: 2px solid var(--line); border-top-color: var(--accent); animation: qaa-spin 0.8s linear infinite;
+}
+@keyframes qaa-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .box.busy::before { animation-duration: 2.4s; } }
+
+/* "Add … manually" link: reveals a hidden manual-entry panel (QaaShell.revealManual). */
+button.reveal { border: 0; background: none; padding: 0; color: var(--accent); text-decoration: underline; }
 
 table { width: 100%; border-collapse: collapse; margin: 6px 0; }
 th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }

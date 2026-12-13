@@ -12,7 +12,7 @@ For each selected asset it looks for other host records in the same subscription
 
 The same selection as the other features: `[{ assetUuid, assetId?, hostId? }]` from the VMDR vulnerability list (the QID is ignored, and each asset is counted once). Asset IDs are turned into VM host IDs with the existing QPS lookup. An asset the page gives only as a UUID, with no host ID or Asset ID, can't be resolved; the page tells you to open its Asset Details page or enter the host ID.
 
-You can also type host IDs, IPv4 addresses, DNS names (FQDN or short) or NetBIOS names. Digits are host IDs, `a.b.c.d` is an IP, anything else is a name. An IP or name that matches several host records selects all of them.
+Under **Add hosts manually** you can also type host IDs, IPv4 addresses, DNS names (FQDN or short) or NetBIOS names. Digits are host IDs, `a.b.c.d` is an IP, anything else is a name. An IP or name that matches several host records selects all of them.
 
 ## Matching
 

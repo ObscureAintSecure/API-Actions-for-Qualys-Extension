@@ -10,7 +10,7 @@ Menu items: **Add IPs to an auth record...** and **Move IPs between auth records
 
 ## What it reads from the page
 
-The page selection is a list of hosts. Each host is resolved to its IPv4 address with the same lookups the ignore feature uses (Asset ID to host ID, then host list). On the CSAM asset inventory, `content/authrecords.js` reads the ticked rows (Asset ID, name, IP from the row link and text); elsewhere the VMDR vulnerability-list reader is used. You can also type IPs and ranges (`a.b.c.d`, `a.b.c.d-e.f.g.h`). CIDR and IPv6 are not accepted.
+The page selection is a list of hosts. Each host is resolved to its IPv4 address with the same lookups the ignore feature uses (Asset ID to host ID, then host list). On the CSAM asset inventory, `content/authrecords.js` reads the ticked rows (Asset ID, name, IP from the row link and text); elsewhere the VMDR vulnerability-list reader is used. You can also type IPs and ranges (`a.b.c.d`, `a.b.c.d-e.f.g.h`) under **Add IPs manually**. CIDR and IPv6 are not accepted.
 
 ## API calls
 

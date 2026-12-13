@@ -1,5 +1,5 @@
 // Scan group flow. Two ways in:
-// - Pick IPs (page selection or typed) and one group.
+// - Pick IPs (page selection or typed) and a group for each (or one for all).
 // - Find hosts whose IP is in no scan group; each gets a suggested group the user can change.
 // Both go: preview -> confirm -> run -> verify -> undo. Each row has its own target group.
 // All writes go through QaaGroups.editGroup, which sends only the group id and add_ips /
@@ -12,7 +12,7 @@ const AR = AuthRecords;
 const G = QaaGroups;
 
 const state = {
-  items: new Map(), // text -> { item, from: Set<string> }
+  items: new Map(), // text -> { item, from: Set<string>, hosts: [{ dns, netbios }], pick: groupId | '' }
   groups: [],
   pending: {},
   rows: [],
@@ -46,11 +46,66 @@ const show = (step) => {
 };
 const groupName = (g) => `${g.title} (${g.id})`;
 const groupById = (id) => state.groups.find((g) => g.id === id);
-const coverageText = (item) => {
-  const cov = G.coverageOf(item, state.groups);
-  return cov.length ? cov.map((c) => groupName(c.group) + (c.full ? '' : ' (part)')).join('; ') : 'None';
+const coverageText = (item, hosts) => {
+  const cov = G.coverageOf(item, state.groups, hosts);
+  return cov.length ? cov.map((c) => groupName(c.group) + (c.byName ? ` (by ${c.byName})` : c.full ? '' : ' (part)')).join('; ') : 'None';
 };
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+// Tags cell: "3 tags", with every asset tag name in the hover text. Only for host records
+// (page picks and Find); typed IPs have none, so the cell is empty.
+function tagsCell(hosts) {
+  if (!hosts?.length) return el('td');
+  const names = [...new Set(hosts.flatMap((h) => h.tags || []))]
+    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
+  if (!names.length) return el('td', { className: 'small muted', textContent: 'None' });
+  const count = el('span', { className: 'tags', textContent: plural(names.length, 'tag'), tabIndex: 0,
+    ariaLabel: `${plural(names.length, 'tag')}: ${names.join(', ')}` });
+  const open = () => { clearTimeout(tipTimer); showTagTip(count, names); };
+  count.addEventListener('mouseenter', open);
+  count.addEventListener('focus', open);
+  count.addEventListener('mouseleave', hideTagTipSoon);
+  count.addEventListener('blur', hideTagTipSoon);
+  return el('td', { className: 'small' }, count);
+}
+
+// Tag list popup (not the browser's title tooltip, which sits under the pointer). Placed to the
+// right of the count with a gap the pointer can't reach, else to its left; kept on screen. It stays
+// open while the pointer is over it, so a long list can be scrolled.
+const tagTip = el('div', { className: 'tag-tip hidden', role: 'tooltip' });
+document.body.append(tagTip);
+let tipTimer = 0;
+function showTagTip(anchor, names) {
+  tagTip.textContent = names.join('\n');
+  tagTip.scrollTop = 0;
+  tagTip.classList.remove('hidden');
+  const a = anchor.getBoundingClientRect();
+  const t = tagTip.getBoundingClientRect();
+  const GAP = 16;
+  const right = a.right + GAP;
+  tagTip.style.left = `${right + t.width <= innerWidth - 8 ? right : Math.max(8, a.left - GAP - t.width)}px`;
+  tagTip.style.top = `${Math.max(8, Math.min(a.top - 6, innerHeight - t.height - 8))}px`;
+}
+const hideTagTip = () => { clearTimeout(tipTimer); tagTip.classList.add('hidden'); };
+function hideTagTipSoon() { clearTimeout(tipTimer); tipTimer = setTimeout(hideTagTip, 200); }
+tagTip.addEventListener('mouseenter', () => clearTimeout(tipTimer));
+tagTip.addEventListener('mouseleave', hideTagTipSoon);
+addEventListener('scroll', (e) => { if (e.target !== tagTip) hideTagTip(); }, true);
+
+// Group picker: "Pick a group…" first, so nothing is preselected (an unpicked list would
+// otherwise preselect whichever group sorts first). Built once per account and cloned per row.
+let groupSelectTpl = el('select');
+function buildGroupSelectTpl() {
+  groupSelectTpl = el('select', { style: 'width:auto; max-width:260px' },
+    el('option', { value: '', textContent: 'Pick a group…', defaultSelected: true }),
+    ...state.groups.map((g) => el('option', { value: g.id, textContent: groupName(g) })));
+}
+function groupSelect(value, label) {
+  const sel = groupSelectTpl.cloneNode(true);
+  sel.value = value || '';
+  sel.ariaLabel = label;
+  return sel;
+}
 
 // ---------- setup ----------
 
@@ -58,31 +113,33 @@ async function loadAccount() {
   state.items.clear();
   state.groups = [];
   state.found = [];
-  msg('Reading scan groups…');
+  msg('Reading scan groups…', 'busy');
   try {
     state.groups = await G.listGroups();
     msg('');
   } catch (e) {
     msg(`Couldn't read scan groups: ${e.message}`, 'bad');
   }
-  $('group').replaceChildren(...state.groups.map((g) => el('option', { value: g.id, textContent: groupName(g) })));
+  buildGroupSelectTpl();
+  $('all-group').replaceChildren(...[...groupSelectTpl.cloneNode(true).options]);
+  $('all-group').value = ''; // moved options don't keep the placeholder selected
   $('group-note').textContent = state.groups.length ? '' : 'No scan groups found for this account.';
   renderFindGroups();
   if (state.pending.items?.length) await addPageItems(state.pending.items);
-  else if (!QaaShell.standalone) msg(qaaEmptySelectionText(state.pending.page, 'Enter IPs below, or find hosts in no scan group.'), '');
+  else if (!QaaShell.standalone) msg(qaaEmptySelectionText(state.pending.page, 'Use "Add IPs manually", or find hosts in no scan group.'), '');
   renderItems();
 }
 
 // Page items are hosts: resolve each to its IP via host ID / Asset ID (as auth records do).
 async function addPageItems(items) {
-  msg('Looking up hosts…');
+  msg('Looking up hosts…', 'busy');
   try {
     const assetIds = [...new Set(items.filter((i) => !i.hostId && i.assetId).map((i) => String(i.assetId)))];
     const byAsset = assetIds.length ? await QualysApi.hostIdsForAssets(assetIds) : new Map();
     items = items.map((i) => (!i.hostId && byAsset.has(String(i.assetId)) ? { ...i, hostId: byAsset.get(String(i.assetId)) } : i));
     const ids = [...new Set(items.filter((i) => i.hostId).map((i) => String(i.hostId)))];
     const ips = [...new Set(items.filter((i) => !i.hostId && i.ip).map((i) => i.ip))];
-    const found = await QualysApi.hosts({ ids, ips });
+    const found = await QualysApi.hosts({ ids, ips, tags: true });
     const missing = new Set();
     for (const i of items) {
       const hosts = i.hostId ? found.filter((h) => h.id === String(i.hostId)) : i.ip ? found.filter((h) => h.ip === i.ip) : [];
@@ -90,7 +147,7 @@ async function addPageItems(items) {
       for (const h of hosts) {
         const e = AR.parseEntry(h.ip);
         if (!e) { missing.add(`${h.dns || h.id} (no IPv4 address)`); continue; }
-        addItem(e, h.dns || h.netbios || `host ${h.id}`);
+        addItem(e, h.dns || h.netbios || `host ${h.id}`, h);
       }
     }
     msg(missing.size ? `Not found in Qualys, skipped: ${[...missing].join(', ')}` : '', missing.size ? 'warn' : '');
@@ -99,9 +156,10 @@ async function addPageItems(items) {
   }
 }
 
-function addItem(item, from) {
-  const cur = state.items.get(item.text) || { item, from: new Set() };
+function addItem(item, from, host = null) {
+  const cur = state.items.get(item.text) || { item, from: new Set(), hosts: [], pick: '' };
   cur.from.add(from);
+  if (host) cur.hosts.push({ dns: host.dns, netbios: host.netbios, tags: host.tags || [] });
   state.items.set(item.text, cur);
 }
 
@@ -112,10 +170,14 @@ function renderItems() {
   $('items').replaceChildren(...rows.map((r) => {
     const del = el('button', { className: 'x', textContent: '✕', title: 'Remove' });
     del.addEventListener('click', () => { state.items.delete(r.item.text); renderItems(); });
+    const sel = groupSelect(r.pick, `Group for ${r.item.text}`);
+    sel.addEventListener('change', () => { r.pick = sel.value; validate(); });
     return el('tr', {},
       el('td', { textContent: r.item.text }),
       el('td', { className: 'small', textContent: [...r.from].join(', ') }),
-      el('td', { className: 'small', textContent: coverageText(r.item) }),
+      tagsCell(r.hosts),
+      el('td', { className: 'small', textContent: coverageText(r.item, r.hosts) }),
+      el('td', {}, sel),
       el('td', {}, del));
   }));
   $('no-items').classList.toggle('hidden', rows.length > 0);
@@ -123,11 +185,22 @@ function renderItems() {
   validate();
 }
 
+// Review needs a group on every row: an unpicked row is never skipped silently.
 function validate() {
-  $('review').disabled = !(state.items.size && $('group').value);
+  const unpicked = [...state.items.values()].filter((r) => !r.pick).length;
+  $('unpicked').textContent = state.items.size && unpicked ? `${plural(unpicked, 'IP')} ${unpicked === 1 ? 'has' : 'have'} no group yet` : '';
+  $('review').disabled = !state.items.size || unpicked > 0;
+  $('all-apply').disabled = !state.items.size || !$('all-group').value;
 }
 
-$('group').addEventListener('change', validate);
+QaaShell.revealManual('in-ips');
+$('all-group').addEventListener('change', validate);
+$('all-apply').addEventListener('click', () => {
+  const pick = $('all-group').value;
+  if (!pick) return;
+  for (const r of state.items.values()) r.pick = pick;
+  renderItems();
+});
 $('add').addEventListener('click', () => {
   const p = AR.parseItems($('in-ips').value);
   if (p.bad.length) return msg(`Can't read: ${p.bad.join(', ')}. Use IPv4 addresses or ranges like 10.0.0.1-10.0.0.20.`, 'bad');
@@ -139,10 +212,11 @@ $('add').addEventListener('click', () => {
 });
 
 $('review').addEventListener('click', () => {
-  const g = groupById($('group').value);
-  const target = { id: $('group').value, title: g?.title || $('group').value };
   state.from = 'edit';
-  buildPreview([...state.items.values()].map((r) => ({ item: r.item, target })));
+  buildPreview([...state.items.values()].map((r) => {
+    const g = groupById(r.pick);
+    return { item: r.item, target: { id: r.pick, title: g?.title || r.pick }, hosts: r.hosts };
+  }));
 });
 
 // ---------- find hosts in no scan group ----------
@@ -228,6 +302,7 @@ function renderFound(res, scanGroups, agentGroup) {
       el('td', {}, box),
       el('td', { textContent: h.ip }),
       el('td', { className: 'small', textContent: [h.dns, h.netbios].filter(Boolean).join(' / ') }),
+      tagsCell([h]),
       el('td', { className: 'small', textContent: h.os }),
       el('td', { className: 'small', textContent: h.tracking }),
       el('td', {}, sel),
@@ -255,7 +330,7 @@ $('f-review').addEventListener('click', () => {
   state.from = 'find';
   const items = state.found.filter((f) => f.checked && f.pick).map((f) => {
     const g = groupById(f.pick);
-    return { item: f.entry, target: { id: f.pick, title: g?.title || f.pick } };
+    return { item: f.entry, target: { id: f.pick, title: g?.title || f.pick }, hosts: [f.host] };
   });
   buildPreview(items);
 });
@@ -266,9 +341,9 @@ async function buildPreview(items) {
   const btn = state.from === 'find' ? $('f-review') : $('review');
   btn.disabled = true;
   try {
-    msg('Re-reading scan groups…');
+    msg('Re-reading scan groups…', 'busy');
     state.groups = await G.listGroups();
-    msg("Checking the subscription's IP list…");
+    msg("Checking the subscription's IP list…", 'busy');
     const subEntries = (await QualysApi.ipsInSubscription(items.map((i) => i.item.text))).map(AR.parseEntry).filter(Boolean);
     msg('');
     state.rows = G.plan({ items, groups: state.groups, subEntries });
@@ -294,9 +369,10 @@ function renderPreview() {
   $('p-rows').replaceChildren(...state.rows.map((r) => el('tr', {},
     el('td', { textContent: r.item.text }),
     el('td', { className: 'small', textContent: groupName(r.target) }),
-    el('td', { className: 'small', textContent: coverageText(r.item) }),
+    el('td', { className: 'small', textContent: coverageText(r.item, r.hosts) }),
     el('td', { className: `small ${r.status === 'blocked' ? 'status-bad' : r.status === 'already' ? 'status-ok' : ''}`,
-      textContent: r.status === 'change' ? (r.partial ? 'Will be added (part is already in the group)' : 'Will be added')
+      textContent: r.status === 'change' ? (r.partial ? 'Will be added (part is already in the group)'
+        : r.byName ? `Will be added (already in the group by ${r.byName})` : 'Will be added')
         : r.status === 'already' ? 'Already in the group' : 'Blocked' }))));
   const calls = G.batches(state.rows).length;
   $('order-note').textContent = `Sent in ${plural(calls, 'call')} (one group per call, up to ${G.BATCH_ITEMS} IPs each), adding to each group's list (nothing already in it is removed). Qualys may merge adjacent IPs into ranges.`;

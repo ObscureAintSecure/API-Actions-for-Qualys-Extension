@@ -23,7 +23,7 @@ const ACTIONS = {
   'qaa-auth-add': { group: 'vm', feature: 'authrecords', mode: 'add', title: 'Add IPs to an auth record…' },
   'qaa-auth-move': { group: 'vm', feature: 'authrecords', mode: 'move', title: 'Move IPs between auth records…' },
   'qaa-sep-3': { group: 'vm', separator: true },
-  'qaa-groups': { group: 'vm', feature: 'groups', mode: 'add', title: 'Add hosts to a scan group…' },
+  'qaa-groups': { group: 'vm', feature: 'groups', mode: 'add', title: 'Add hosts to an asset (scan) group…' },
   'qaa-was-ignore': { group: 'was', feature: 'was', mode: 'ignore', title: 'Ignore web app findings…' },
   'qaa-was-restore': { group: 'was', feature: 'was', mode: 'restore', title: 'Restore ignored web app findings…' },
 };

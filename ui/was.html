@@ -62,7 +62,8 @@
         <label class="inline"><input type="radio" name="mode" value="restore"> Restore (reactivate)</label>
       </div>
 
-      <div class="grid2">
+      <p><button id="manual-open" class="reveal" type="button">Add findings manually (by finding ID, or by web app)</button></p>
+      <div id="manual" class="grid2 hidden">
         <div>
           <label for="in-ids">Finding IDs</label>
           <textarea id="in-ids" spellcheck="false"></textarea>

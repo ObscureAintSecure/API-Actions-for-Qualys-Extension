@@ -56,8 +56,8 @@
     <!-- Step 1: find tickets, then choose the changes -->
     <section id="step-edit">
       <p id="sel-note" class="small muted"></p>
-      <details id="manual" open>
-        <summary>Find tickets by number, or by hosts and QIDs</summary>
+      <p><button id="manual-open" class="reveal" type="button">Find tickets manually (by number, or by hosts and QIDs)</button></p>
+      <div id="manual" class="hidden">
         <div class="grid2">
           <div>
             <label for="in-tickets">Ticket numbers (optional, ranges like 100-120 allowed)</label>
@@ -84,7 +84,7 @@
         </div>
         <p class="small muted">Hosts and QIDs: every QID is looked up on every host listed. Ticket numbers take priority over hosts and QIDs.</p>
         <div class="row end"><button id="find">Find tickets</button></div>
-      </details>
+      </div>
 
       <h2>Tickets <span id="ticket-count" class="muted"></span></h2>
       <div class="run-scroll">

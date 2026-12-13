@@ -3,6 +3,7 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const { el, msg } = QaaShell;
+  QaaShell.revealManual('in-ids');
   const W = QaaWas;
 
   const state = {
@@ -75,8 +76,8 @@
     // content/was.js reads TotalAppSec detections. Items from other readers (no finding ID) don't apply.
     const ids = (pending.items || []).map((i) => i.findingId).filter(Boolean).map(String);
     if (ids.length) await addIds(ids);
-    else if (pending.items?.length) msg('The selection on this page is not a WAS finding list, so it was ignored. Enter finding IDs or search a web app below.', 'warn');
-    else if (!QaaShell.standalone) msg(pending.page?.dashboard ? qaaEmptySelectionText(pending.page, 'Enter finding IDs or search a web app below.') : 'No WAS findings were read from this page. Enter finding IDs or search a web app below.');
+    else if (pending.items?.length) msg('The selection on this page is not a WAS finding list, so it was ignored. Use "Add findings manually".', 'warn');
+    else if (!QaaShell.standalone) msg(pending.page?.dashboard ? qaaEmptySelectionText(pending.page, 'Use "Add findings manually".') : 'No WAS findings were read from this page. Use "Add findings manually".');
     render();
   }
 
@@ -115,7 +116,7 @@
 
   // Looks the IDs up so every picked finding has its details; unknown IDs are reported.
   async function addIds(ids) {
-    msg('Looking up findings…');
+    msg('Looking up findings…', 'busy');
     try {
       const asked = new Set(ids);
       // Keep only the IDs asked for, in case the API ignored the id criterion.
@@ -144,7 +145,7 @@
     const text = $('in-app').value.trim();
     if (!text) return msg('Enter a web app name or ID.', 'bad');
     $('find-app').disabled = true;
-    msg('Searching web apps…');
+    msg('Searching web apps…', 'busy');
     try {
       const apps = await W.searchWebApps(text);
       state.apps = new Map(apps.map((a) => [a.id, a]));
@@ -168,7 +169,7 @@
     const q = W.parseNumbers($('in-qids').value);
     if (q.bad.length) return msg(`Can't read: ${q.bad.join(', ')}. QIDs are numbers.`, 'bad');
     $('add-app').disabled = true;
-    msg('Searching findings…');
+    msg('Searching findings…', 'busy');
     try {
       const { findings, truncated } = await W.searchFindings({
         webAppId: state.pickedApp.id,
@@ -191,7 +192,7 @@
 
   $('review').addEventListener('click', async () => {
     $('review').disabled = true;
-    msg('Checking the current state in Qualys…');
+    msg('Checking the current state in Qualys…', 'busy');
     try {
       const ids = [...state.picked.keys()];
       // Only findings the user picked go on: never act on extra results the API sent back.

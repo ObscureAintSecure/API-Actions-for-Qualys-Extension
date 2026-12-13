@@ -23,7 +23,15 @@ const el = (tag, props = {}, ...kids) => {
   n.append(...kids);
   return n;
 };
-const msg = (text, kind = '') => $('msg').replaceChildren(text ? el('div', { className: `box ${kind}`, textContent: text }) : '');
+// kind 'busy' shows a spinner (ui.css) and is announced to screen readers, as in lib/shell.js.
+const msg = (text, kind = '') => $('msg').replaceChildren(text
+  ? el('div', { className: `box ${kind}`, textContent: text, ...(kind === 'busy' ? { role: 'status' } : {}) }) : '');
+// "Add hosts and QIDs manually" link: shows the hidden panel, as QaaShell.revealManual does.
+$('manual-open').addEventListener('click', () => {
+  $('manual').classList.remove('hidden');
+  $('manual-open').classList.add('hidden');
+  $('in-hosts').focus();
+});
 const show = (step) => {
   for (const s of ['edit', 'preview', 'run']) $(`step-${s}`).classList.toggle('hidden', s !== step);
   // The account can only change while picking pairs.
@@ -92,7 +100,7 @@ async function useAccount(id) {
   state.hostById.clear();
   msg('');
   if (state.pending.items?.length) await addItems(state.pending.items);
-  else if (!STANDALONE) msg(qaaEmptySelectionText(state.pending.page, 'Enter hosts and QIDs below.'));
+  else if (!STANDALONE) msg(qaaEmptySelectionText(state.pending.page, 'Use "Add hosts and QIDs manually".'));
   render();
 }
 
@@ -114,7 +122,7 @@ function setMode(mode) {
 // items: [{ hostId?, assetId?, assetUuid?, ip?, qid }]. Page items carry an Asset ID
 // (looked up to a host ID) or a host ID. IPs can match more than one host record; each gets the QID.
 async function addItems(items) {
-  msg('Looking up hosts…');
+  msg('Looking up hosts…', 'busy');
   let found;
   try {
     const assetIds = [...new Set(items.filter((i) => !i.hostId && i.assetId).map((i) => String(i.assetId)))];
@@ -142,7 +150,7 @@ async function addItems(items) {
   if (missing.size) notes.push(`Not found in Qualys, skipped: ${[...missing].join(', ')}`);
   // The page reader scrolls long lists to collect every ticked row; say so if it still fell short.
   const read = state.pending.items?.length || 0;
-  if (items === state.pending.items && state.pending.expected > read) notes.push(`The page shows ${state.pending.expected} rows selected but only ${read} could be read. Add the rest below, or use a smaller page size.`);
+  if (items === state.pending.items && state.pending.expected > read) notes.push(`The page shows ${state.pending.expected} rows selected but only ${read} could be read. Add the rest with "Add hosts and QIDs manually", or use a smaller page size.`);
   msg(notes.join(' '), notes.length ? 'warn' : '');
 }
 
@@ -213,7 +221,7 @@ $('add').addEventListener('click', async () => {
 
 $('review').addEventListener('click', async () => {
   $('review').disabled = true;
-  msg('Checking the current state in Qualys…');
+  msg('Checking the current state in Qualys…', 'busy');
   try {
     // Pairs already in the wanted state (ignored, or active for a restore) aren't sent again.
     const all = [...state.pairs.values()];
@@ -225,7 +233,7 @@ $('review').addEventListener('click', async () => {
     state.already = all.filter(done);
     const todo = all.filter((p) => !done(p));
 
-    msg('Checking which host records share these IPs…');
+    msg('Checking which host records share these IPs…', 'busy');
     const selected = [...new Set(todo.map((p) => state.hostById.get(p.hostId).ip))];
     const onIps = await QualysApi.hosts({ ips: selected });
     for (const h of onIps) if (!state.hostById.has(h.id)) state.hostById.set(h.id, h);
@@ -237,7 +245,7 @@ $('review').addEventListener('click', async () => {
     const calls = QaaPlan.buildCalls(todo, state.hostById, hostsByIp);
     // Qualys refuses IPs outside the subscription's VM IP list (typical for
     // agent-only hosts). Those pairs go by DNS name instead, if the host has one.
-    msg('Checking which IPs Qualys will accept…');
+    msg('Checking which IPs Qualys will accept…', 'busy');
     const inSub = await QualysApi.ipsInSubscription([...new Set(calls.map((c) => c.ip))]);
     state.ipCalls = calls.filter((c) => QaaPlan.ipInSet(c.ip, inSub));
     const refused = calls.filter((c) => !QaaPlan.ipInSet(c.ip, inSub)).flatMap((c) => c.affects.filter((a) => a.selected));
@@ -252,7 +260,7 @@ $('review').addEventListener('click', async () => {
     state.noEffect = [];
     const extras = state.ipCalls.flatMap((c) => c.affects.filter((a) => !a.selected));
     if (extras.length) {
-      msg('Checking whether other host records on these IPs have these QIDs…');
+      msg('Checking whether other host records on these IPs have these QIDs…', 'busy');
       const det = await QualysApi.detections([...new Set(extras.map((a) => a.hostId))], [...new Set(extras.map((a) => a.qid))]);
       const wouldChange = (a) => {
         const d = det.get(a.hostId)?.get(a.qid);

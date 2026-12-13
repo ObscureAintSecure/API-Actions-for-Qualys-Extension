@@ -61,11 +61,12 @@
       </div>
       <div class="grid2">
         <div>
-          <label for="in-ips">IPs or ranges (a.b.c.d or a.b.c.d-e.f.g.h), one per line or comma separated</label>
-          <textarea id="in-ips" spellcheck="false"></textarea>
-          <div class="row end" style="margin-top:6px">
-            <span class="small muted">Hosts picked on the page are added automatically by their IP.</span>
-            <button id="add">Add</button>
+          <p class="small muted">Hosts picked on the page are added automatically by their IP.</p>
+          <p><button id="manual-open" class="reveal" type="button">Add IPs manually</button></p>
+          <div id="manual" class="hidden">
+            <label for="in-ips">IPs or ranges (a.b.c.d or a.b.c.d-e.f.g.h), one per line or comma separated</label>
+            <textarea id="in-ips" spellcheck="false"></textarea>
+            <div class="row end" style="margin-top:6px"><button id="add">Add</button></div>
           </div>
         </div>
         <div>

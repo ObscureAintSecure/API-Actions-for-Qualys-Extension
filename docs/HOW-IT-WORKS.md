@@ -90,7 +90,7 @@ On Qualys pages, right-clicking shows **API Actions for Qualys**. The options de
 - **Add tag to assets…** / **Remove tag from assets…**
 - **Find duplicate asset records…** (finding is read-only; optional purge of records you tick)
 - **Add IPs to an auth record…** / **Move IPs between auth records…**
-- **Add hosts to a scan group…**
+- **Add hosts to an asset (scan) group…**
 
 **TotalAppSec** (pages under `/was/`, which TotalAppSec still uses):
 
@@ -122,7 +122,7 @@ Neither view shows the **Host ID** that the VM API needs, so the extension looks
 - **From an Asset ID**, it calls the Qualys Asset Management API (`/qps/rest/2.0/search/am/hostasset`) and reads the host's `qwebHostId`.
 - **From the asset ID in the page address**, there's no documented API lookup. When you open a host's Asset Details page, Qualys shows its Host ID and Asset ID on the page. The extension reads those two numbers and remembers them for that browser tab while it stays open. They're kept in memory only, never stored. If you go straight to an asset's vulnerability list without passing through its Asset Details page, the window tells you to open that page first or type the Host ID.
 
-If the page can't be read (for example, after Qualys changes its layout), the window opens with empty fields and you type host IDs or IPs and QIDs instead. Nothing else breaks.
+If the page can't be read (for example, after Qualys changes its layout), the window opens with an empty list and you type host IDs or IPs and QIDs under **Add hosts and QIDs manually** instead. Nothing else breaks.
 
 ## Ignore and restore, step by step
 
@@ -216,7 +216,7 @@ Each action has its own page with the same pattern: pick, preview, confirm, run 
 - [Add or remove a tag](features/tags.md)
 - [Find duplicate asset records](features/dupes.md) (for selected assets or the whole subscription; finding is read-only, purging ticked records needs a typed confirmation)
 - [Auth record IPs: add and move](features/authrecords.md)
-- [Add hosts to a scan group](features/groups.md)
+- [Add hosts to an asset (scan) group](features/groups.md)
 - [Web app (WAS) findings: ignore and restore](features/was.md)
 
 The popup shows accounts, the API status and the activity log only when the active tab is a Qualys page. The actions themselves are only on the right-click menu. It finds out by asking the extension's own script on that tab; on any other site there is no such script, so it shows a note to open a Qualys page. The About link works everywhere.

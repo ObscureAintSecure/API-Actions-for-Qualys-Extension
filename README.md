@@ -9,7 +9,7 @@ Actions:
 - **Add or remove a static tag** on selected assets.
 - **Find duplicate records of an asset** (same IP, DNS or NetBIOS name) and see which one looks like the primary, for selected assets or the whole subscription. Optionally purge the extra records after a preview and a typed confirmation.
 - **Add IPs to an authentication record**, or move them from one record to another.
-- **Add hosts to a scan group** (asset group), or find hosts whose IP is in no scan group, with a suggested group for each.
+- **Add hosts to an asset (scan) group**, or find hosts whose IP is in no scan group, with a suggested group for each.
 - **Ignore or restore web app (WAS) findings.**
 
 Every change is previewed, confirmed, checked against Qualys afterward, and logged locally.
@@ -30,9 +30,9 @@ Find duplicate asset records for selected hosts or the whole subscription.
 
 ![Find duplicate asset records](docs/images/find-duplicates.jpg)
 
-Add hosts to a scan group, or find hosts whose IP is in no scan group.
+Add hosts to an asset (scan) group, or find hosts whose IP is in no scan group.
 
-![Add hosts to a scan group](docs/images/add-hosts-scan-group.jpg)
+![Add hosts to an asset (scan) group](docs/images/add-hosts-scan-group.jpg)
 
 Ignore or restore web app findings, with a live view of each API call.
 

@@ -6,7 +6,7 @@ Right-click menu items: **Add tag to assets…** and **Remove tag from assets…
 
 On the CSAM asset inventory, `content/tags.js` reads `{ assetId, assetUuid, name, ip }` from each ticked row's link; on VMDR pages the vulnerability-list reader gives `{ assetUuid, assetId?, hostId? }` per row. The QID is ignored and repeated assets are collapsed. Rows with an Asset ID are looked up by asset ID, rows with only a Host ID by host ID. A row with only a UUID can't be resolved (no documented Basic-auth UUID lookup), so the page says so and you enter the ID by hand.
 
-You can also type Asset IDs, VM host IDs or IPv4 addresses in the window.
+You can also type Asset IDs, VM host IDs or IPv4 addresses under **Add assets manually**.
 
 ## Steps
 

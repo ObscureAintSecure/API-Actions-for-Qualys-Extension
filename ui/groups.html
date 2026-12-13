@@ -34,6 +34,12 @@
     .run-scroll thead th { position: sticky; top: 0; }
     td.st { white-space: nowrap; font-weight: 600; }
     tr.active td { background: #eef4ff; }
+    .tags { color: var(--muted); text-decoration: underline dotted; cursor: help; white-space: nowrap; }
+    .tag-tip {
+      position: fixed; z-index: 10; max-width: 340px; max-height: 60vh; overflow: auto;
+      white-space: pre-line; font-size: 13px; line-height: 1.5; padding: 6px 10px;
+      background: var(--bg); border: 1px solid var(--line); border-radius: 4px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+    }
     details pre { white-space: pre-wrap; font-size: 15px; max-height: 200px; overflow: auto; }
   </style>
 </head>
@@ -49,7 +55,7 @@
       </div>
       <button class="x" id="close" title="Close" aria-label="Close">✕</button>
     </div>
-    <h1 id="title">Add hosts to a scan group</h1>
+    <h1 id="title">Add hosts to an asset (scan) group</h1>
     <div id="account-note" class="box small hidden"></div>
     <div id="msg"></div>
 
@@ -59,31 +65,30 @@
         <span class="spacer">Not sure which hosts are missing? Look for hosts whose IP is in no scan group, with a suggested group for each.</span>
         <button id="find-open" type="button">Find hosts in no scan group…</button>
       </div>
-      <div class="grid2">
-        <div>
-          <label for="in-ips">IPs or ranges (a.b.c.d or a.b.c.d-e.f.g.h), one per line or comma separated</label>
-          <textarea id="in-ips" spellcheck="false"></textarea>
-          <div class="row end" style="margin-top:6px">
-            <span class="small muted">Hosts picked on the page are added automatically by their IP.</span>
-            <button id="add">Add</button>
-          </div>
-        </div>
-        <div>
-          <label for="group">Scan group (asset group)</label>
-          <select id="group"></select>
-          <p id="group-note" class="small muted"></p>
-        </div>
+      <p><button id="manual-open" class="reveal" type="button">Add IPs manually</button></p>
+      <div id="manual" class="hidden">
+        <label for="in-ips">IPs or ranges (a.b.c.d or a.b.c.d-e.f.g.h), one per line or comma separated</label>
+        <textarea id="in-ips" spellcheck="false"></textarea>
+        <div class="row end" style="margin-top:6px"><button id="add" type="button">Add</button></div>
       </div>
 
       <h2>IPs <span id="item-count" class="muted"></span></h2>
+      <p class="small muted">Hosts picked on the page are added automatically by their IP. Hover over a Tags count to see the asset's tags. Pick a scan group for each IP, or set them all at once.</p>
+      <div class="row">
+        <label for="all-group" class="inline">Set all to</label>
+        <select id="all-group" style="width:auto; max-width:440px"></select>
+        <button id="all-apply" type="button" disabled>Apply to all</button>
+        <span id="group-note" class="small muted"></span>
+      </div>
       <div class="run-scroll">
         <table>
-          <thead><tr><th>IP / range</th><th>From</th><th>In scan groups today</th><th></th></tr></thead>
+          <thead><tr><th>IP / range</th><th>From</th><th>Tags</th><th>In asset groups today</th><th>Add to group</th><th></th></tr></thead>
           <tbody id="items"></tbody>
         </table>
       </div>
       <p id="no-items" class="muted small">No IPs yet.</p>
       <div class="row end" style="margin-top:12px">
+        <span id="unpicked" class="small muted"></span>
         <button class="primary" id="review" disabled>Review changes</button>
       </div>
     </section>
@@ -114,7 +119,7 @@
         <p id="f-summary"></p>
         <div class="run-scroll">
           <table>
-            <thead><tr><th><input type="checkbox" id="f-selall" title="Select all" aria-label="Select all"></th><th>IP</th><th>DNS / NetBIOS</th><th>OS</th><th>Tracking</th><th>Add to group</th><th>Why</th></tr></thead>
+            <thead><tr><th><input type="checkbox" id="f-selall" title="Select all" aria-label="Select all"></th><th>IP</th><th>DNS / NetBIOS</th><th>Tags</th><th>OS</th><th>Tracking</th><th>Add to group</th><th>Why</th></tr></thead>
             <tbody id="f-rows"></tbody>
           </table>
         </div>
@@ -135,7 +140,7 @@
       </div>
       <div class="run-scroll">
         <table>
-          <thead><tr><th>IP / range</th><th>Add to</th><th>In scan groups today</th><th>Result</th></tr></thead>
+          <thead><tr><th>IP / range</th><th>Add to</th><th>In asset groups today</th><th>Result</th></tr></thead>
           <tbody id="p-rows"></tbody>
         </table>
       </div>

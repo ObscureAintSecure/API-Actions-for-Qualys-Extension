@@ -2,6 +2,7 @@
 // Menu mode comes from the right-click item ('add' | 'remove'). Uses lib/tags.js (QPS Asset Management).
 const $ = (id) => document.getElementById(id);
 const { el, msg } = QaaShell;
+QaaShell.revealManual('in-assets');
 
 const state = {
   mode: 'add',
@@ -33,7 +34,7 @@ async function loadForAccount() {
   show('edit');
   renderTag();
   if (state.pending.items?.length) await addItems(state.pending.items);
-  else if (!QaaShell.standalone) msg(qaaEmptySelectionText(state.pending.page, 'Enter assets below.'));
+  else if (!QaaShell.standalone) msg(qaaEmptySelectionText(state.pending.page, 'Use "Add assets manually".'));
   render();
 }
 
@@ -107,13 +108,13 @@ async function addItems(items) {
     } else noId++;
   }
   const ips = [...new Set(items.flatMap((it) => it.ips || []))];
-  msg('Looking up assets…');
+  msg('Looking up assets…', 'busy');
   try {
     const { assets, missing } = await QaaTags.findAssets({ assetIds: [...ids], hostIds: [...hostIds], ips });
     for (const a of assets) state.assets.set(a.id, a);
     const notes = [];
     if (missing.length) notes.push(`Not found in Qualys, skipped: ${missing.join(', ')}.`);
-    if (noId) notes.push(`${noId} selected row(s) had no Asset ID or Host ID. Open the asset's details page or enter the ID below.`);
+    if (noId) notes.push(`${noId} selected row(s) had no Asset ID or Host ID. Open the asset's details page or enter the ID with "Add assets manually".`);
     msg(notes.join(' '), notes.length ? 'warn' : '');
   } catch (e) {
     msg(e.message, 'bad');
@@ -160,7 +161,7 @@ $('add').addEventListener('click', async () => {
 
 $('review').addEventListener('click', async () => {
   $('review').disabled = true;
-  msg('Reading current tags…');
+  msg('Reading current tags…', 'busy');
   const gone = [];
   try {
     // Fresh read so the preview reflects Qualys now, not what was read when the page opened.

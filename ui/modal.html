@@ -61,19 +61,22 @@
         <label class="inline"><input type="radio" name="mode" value="restore"> Restore (un-ignore)</label>
       </div>
 
-      <div class="grid2">
-        <div>
-          <label for="in-hosts">Hosts: host IDs or IPv4 addresses</label>
-          <textarea id="in-hosts" spellcheck="false"></textarea>
+      <p><button id="manual-open" class="reveal" type="button">Add hosts and QIDs manually</button></p>
+      <div id="manual" class="hidden">
+        <div class="grid2">
+          <div>
+            <label for="in-hosts">Hosts: host IDs or IPv4 addresses</label>
+            <textarea id="in-hosts" spellcheck="false"></textarea>
+          </div>
+          <div>
+            <label for="in-qids">QIDs</label>
+            <textarea id="in-qids" spellcheck="false"></textarea>
+          </div>
         </div>
-        <div>
-          <label for="in-qids">QIDs</label>
-          <textarea id="in-qids" spellcheck="false"></textarea>
+        <div class="row end" style="margin-top:6px">
+          <span class="small muted">Adds every QID to every host listed. Remove pairs you don't want below.</span>
+          <button id="add">Add</button>
         </div>
-      </div>
-      <div class="row end" style="margin-top:6px">
-        <span class="small muted">Adds every QID to every host listed. Remove pairs you don't want below.</span>
-        <button id="add">Add</button>
       </div>
 
       <h2>Host and QID pairs <span id="pair-count" class="muted"></span></h2>

@@ -5,6 +5,7 @@
 const $ = (id) => document.getElementById(id);
 const { el } = QaaShell;
 const msg = QaaShell.msg;
+QaaShell.revealManual('in-ips');
 const AR = AuthRecords;
 
 const state = {
@@ -58,7 +59,7 @@ function setMode(mode) {
 async function loadAccount() {
   state.items.clear();
   state.lists = {};
-  msg('Reading authentication records…');
+  msg('Reading authentication records…', 'busy');
   const r = await AR.listAll();
   state.lists = r.lists;
   state.errors = r.errors;
@@ -67,7 +68,7 @@ async function loadAccount() {
   $('type').replaceChildren(...AR.TYPES.map((t) => el('option', { value: t.key, textContent: t.label + (r.errors[t.key] ? ' (unavailable)' : '') })));
   fillRecords();
   if (state.pending.items?.length) await addPageItems(state.pending.items);
-  else if (!QaaShell.standalone) msg(qaaEmptySelectionText(state.pending.page, 'Enter IPs below.'), '');
+  else if (!QaaShell.standalone) msg(qaaEmptySelectionText(state.pending.page, 'Use "Add IPs manually".'), '');
   renderItems();
 }
 
@@ -88,7 +89,7 @@ function fillRecords() {
 
 // Page items are hosts: resolve each to its IP(s) via host ID / Asset ID.
 async function addPageItems(items) {
-  msg('Looking up hosts…');
+  msg('Looking up hosts…', 'busy');
   try {
     const assetIds = [...new Set(items.filter((i) => !i.hostId && i.assetId).map((i) => String(i.assetId)))];
     const byAsset = assetIds.length ? await QualysApi.hostIdsForAssets(assetIds) : new Map();
@@ -170,7 +171,7 @@ $('review').addEventListener('click', async () => {
     const id = $('record').value;
     const rec = (state.lists[type] || []).find((r) => r.id === id);
     state.target = { type, id, title: rec?.title || id };
-    msg('Re-reading authentication records…');
+    msg('Re-reading authentication records…', 'busy');
     const fresh = await AR.listAll();
     if (fresh.errors[type]) throw new Error(`Couldn't read ${typeLabel(type)} records: ${fresh.errors[type]}`);
     state.lists = fresh.lists;
@@ -178,7 +179,7 @@ $('review').addEventListener('click', async () => {
     const items = [...state.items.values()].map((r) => r.item);
     let subEntries = null;
     if (state.mode === 'add') {
-      msg("Checking the subscription's IP list…");
+      msg("Checking the subscription's IP list…", 'busy');
       subEntries = (await QualysApi.ipsInSubscription(items.map((i) => i.text))).map(AR.parseEntry).filter(Boolean);
     }
     msg('');

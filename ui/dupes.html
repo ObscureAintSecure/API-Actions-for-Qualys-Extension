@@ -65,8 +65,11 @@
 
     <section id="step-edit">
       <p id="sel-info" class="small"></p>
-      <label for="in-manual">Add host IDs, IPs, DNS names or NetBIOS names (optional, separated by spaces, commas or new lines)</label>
-      <textarea id="in-manual" spellcheck="false"></textarea>
+      <p><button id="manual-open" class="reveal" type="button">Add hosts manually</button></p>
+      <div id="manual" class="hidden">
+        <label for="in-manual">Add host IDs, IPs, DNS names or NetBIOS names (optional, separated by spaces, commas or new lines)</label>
+        <textarea id="in-manual" spellcheck="false"></textarea>
+      </div>
       <div class="row end" style="margin-top:8px">
         <span id="parse-note" class="small muted"></span>
         <span class="spacer"></span>

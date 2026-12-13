@@ -6,7 +6,7 @@ Files: `ui/tickets.html`, `ui/tickets.js`, `lib/tickets.js`.
 
 ## What it reads from the page
 
-The same selection as the Ignore action: rows checked in the VMDR vulnerability list (or the right-clicked row), each as an Asset ID or host ID plus a QID. Asset IDs are converted to host IDs through the Asset Management API. Nothing is read from page storage or session data. With no selection, the window opens for manual entry. Manual entry is always available.
+The same selection as the Ignore action: rows checked in the VMDR vulnerability list (or the right-clicked row), each as an Asset ID or host ID plus a QID. Asset IDs are converted to host IDs through the Asset Management API. Nothing is read from page storage or session data. Manual entry is always available under **Find tickets manually**.
 
 ## Steps
 

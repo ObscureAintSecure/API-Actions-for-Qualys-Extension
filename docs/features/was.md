@@ -4,7 +4,7 @@ Ignores or restores (reactivates) Qualys Web Application Scanning findings, the 
 
 ## What it reads from the page
 
-On the TotalAppSec Detections list, `content/was.js` reads the ticked rows (finding ID from the detection link, QID, name), or the finding ID from a detection details page. Selections from other pages have no finding IDs, so they are ignored and the window says so. You can also enter finding IDs, or search a web app and optionally filter by QIDs and status.
+On the TotalAppSec Detections list, `content/was.js` reads the ticked rows (finding ID from the detection link, QID, name), or the finding ID from a detection details page. Selections from other pages have no finding IDs, so they are ignored and the window says so. Under **Add findings manually** you can also enter finding IDs, or search a web app and optionally filter by QIDs and status.
 
 ## What it does
 

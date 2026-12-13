@@ -3,6 +3,7 @@
 // goes through ticket_edit in batches. See docs/features/tickets.md.
 const $ = (id) => document.getElementById(id);
 const { el, msg } = QaaShell;
+QaaShell.revealManual('in-tickets');
 const T = QaaTickets;
 
 const state = {
@@ -38,9 +39,8 @@ async function init() {
   const items = ctx.pending.items || [];
   $('sel-note').textContent = items.length
     ? `${items.length} detection(s) selected on the Qualys page. Looking for their remediation tickets.`
-    : (ctx.pending.page?.dashboard ? qaaEmptySelectionText(ctx.pending.page, 'Enter ticket numbers, or hosts and QIDs, below.') : 'Nothing was selected on the page. Enter ticket numbers, or hosts and QIDs, below.');
+    : (ctx.pending.page?.dashboard ? qaaEmptySelectionText(ctx.pending.page, 'Use "Find tickets manually".') : 'Nothing was selected on the page. Use "Find tickets manually".');
   if (items.length) {
-    $('manual').open = false;
     await findFromItems(items);
   }
 }
@@ -74,7 +74,7 @@ function setLookupBusy(on, text) {
   state.busy = on;
   $('find').disabled = on;
   QaaShell.setBusy?.(on);
-  if (text !== undefined) msg(text);
+  if (text !== undefined) msg(text, on ? 'busy' : '');
   validate();
 }
 
@@ -91,7 +91,7 @@ async function addFound(opts) {
   const found = await T.listTickets({
     ...opts,
     states: statesParam(),
-    onProgress: (i, n) => msg(`Looking up tickets (query ${i} of ${n})…`),
+    onProgress: (i, n) => msg(`Looking up tickets (query ${i} of ${n})…`, 'busy'),
   });
   if (acctId() !== tag) return -1;
   for (const [k, t] of found) state.tickets.set(k, t);

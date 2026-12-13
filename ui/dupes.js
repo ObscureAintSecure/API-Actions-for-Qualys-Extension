@@ -3,6 +3,7 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const { el, msg } = QaaShell;
+  QaaShell.revealManual('in-manual');
 
   const SCORE_TEXT = 'How the suggested primary is chosen: activity is the newest of last vulnerability scan, agent last check-in and host list last activity. ' +
     'Only records within 24 hours of the newest activity compete. Among those, an agent-tracked (Cloud Agent) record is preferred. ' +
@@ -22,7 +23,7 @@
     const parts = [];
     if (n) parts.push(`${n} asset${n === 1 ? '' : 's'} from the page`);
     if (selection.unresolved) parts.push(`${selection.unresolved} on the page can't be resolved here (open its Asset Details page first, or enter its host ID)`);
-    $('sel-info').textContent = parts.length ? `Selected: ${parts.join('; ')}.` : pending?.page?.dashboard ? qaaEmptySelectionText(pending.page, 'Enter hosts below.') : 'No selection was read from the page. Enter hosts below.';
+    $('sel-info').textContent = parts.length ? `Selected: ${parts.join('; ')}.` : pending?.page?.dashboard ? qaaEmptySelectionText(pending.page, 'Use "Add hosts manually".') : 'No selection was read from the page. Use "Add hosts manually".';
   }
 
   async function onAccount() {
