@@ -39,6 +39,8 @@
       <span class="spacer"></span>
       <button class="link small" id="about-close" type="button">Close</button>
     </div>
+    <p class="small muted"><span id="about-version"></span> ·
+      <button class="link small" id="release-notes" type="button" title="Opens the release notes on GitHub in a new tab">Release notes</button></p>
     <p>API Actions for Qualys adds actions the Qualys UI doesn't offer or makes slow, by calling the Qualys API with your own Qualys API account.</p>
     <p>It's a browser extension, not part of Qualys, and not affiliated with or endorsed by Qualys.</p>
     <p><strong>What it can do</strong></p>
@@ -46,6 +48,7 @@
       <li>Ignore or restore vulnerabilities on specific hosts</li>
       <li>Edit remediation tickets in bulk</li>
       <li>Add or remove a tag on assets</li>
+      <li>Add hosts to an asset (scan) group, or find hosts in no scan group</li>
       <li>Find duplicate records of an asset</li>
       <li>Add IPs to an authentication record, or move them between records</li>
       <li>Ignore or restore web app (WAS) findings</li>
@@ -57,7 +60,6 @@
       <li>Your API username and password stay in browser session storage and are deleted when the browser closes. They're sent only to your Qualys platform's API server.</li>
       <li>No analytics or tracking. A local activity log of your actions stays on this computer.</li>
     </ul>
-    <p class="small muted" id="about-version"></p>
   </dialog>
 
   <!-- Collapsed by default so account names aren't on screen when someone else sees the popup. -->

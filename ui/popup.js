@@ -31,6 +31,9 @@ $('about-open').addEventListener('click', () => $('about').showModal());
 $('report-open').addEventListener('click', () => {
   chrome.tabs.create({ url: 'https://github.com/ObscureAintSecure/API-Actions-for-Qualys-Extension/issues/new/choose' });
 });
+$('release-notes').addEventListener('click', () => {
+  chrome.tabs.create({ url: 'https://github.com/ObscureAintSecure/API-Actions-for-Qualys-Extension/blob/main/CHANGELOG.md' });
+});
 $('about-close').addEventListener('click', () => $('about').close());
 
 async function init() {
