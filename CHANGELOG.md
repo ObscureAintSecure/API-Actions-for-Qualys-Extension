@@ -1,0 +1,44 @@
+# Release notes
+
+Changes to API Actions for Qualys, newest first. Version numbers match the Chrome Web Store listing.
+
+## 1.0.2 (unreleased)
+
+### Add hosts to an asset (scan) group
+
+- Renamed from "Add hosts to a scan (asset) group". A scan group is an asset group, so the asset group name comes first.
+- Pick a group for each IP in the list, or use **Set all to** to fill every row at once. No group is preselected, and **Review changes** stays off until every IP has one.
+- "In asset groups today" (was "In scan groups today") also lists groups that hold a host by DNS or NetBIOS name, marked "by DNS name" or "by NetBIOS name". This applies to hosts picked on the page; typed IPs are matched by IP only.
+- The preview notes when the target group already holds a host by name. The IP is still added.
+- **Find hosts in no scan group** no longer lists hosts that a ticked group already covers by DNS or NetBIOS name.
+- New **Tags** column in the IP list and in Find results, showing how many asset tags each host has. Hover over the count, or tab to it, to see every tag.
+
+### All windows
+
+- Manual entry now sits behind a link (**Add IPs manually**, **Add assets manually**, **Add hosts and QIDs manually**, **Find tickets manually**, **Add findings manually**, **Add hosts manually**), so the page selection and results get the space.
+- Edit remediation tickets: the find form starts closed, like the others, even when nothing was selected on the page.
+- Lookups and re-reads show a spinner, so it's clear the window is working while it loads.
+
+### Popup
+
+- About now shows the version and a **Release notes** link at the top, and lists the asset group action.
+
+## 1.0.1
+
+- Fixed: the first sign-in no longer has to be entered twice. Chrome's permission prompt for the Qualys API host used to close the popup and drop the sign-in. Now the sign-in waits for you to allow access, then carries on. If you deny access, or don't answer within 2 minutes, the popup says so.
+- API calls no longer follow redirects, so your API credentials are only ever sent to your Qualys platform's API server.
+
+## 1.0.0
+
+First release on the Chrome Web Store.
+
+- **Ignore and restore specific QIDs on specific hosts**, so a false positive drops out of counts without ignoring that QID everywhere.
+- **Edit remediation tickets in bulk**: state (Open / Resolved), assignee, comment.
+- **Add or remove a static tag** on selected assets.
+- **Find duplicate records of an asset** (same IP, DNS or NetBIOS name), for selected assets or the whole subscription. Optionally purge the extra records after a preview and a typed confirmation.
+- **Add IPs to an authentication record**, or move them from one record to another.
+- **Add hosts to an asset (scan) group**, or find hosts whose IP is in no scan group, with a suggested group for each.
+- **Ignore or restore web app (WAS) findings.**
+- Right-click menus on Qualys pages show only the actions for the app you're in (VMDR, CSAM/GAV, TotalAppSec).
+- Sign in with one or more Qualys API accounts. The popup shows the active account, API calls left per endpoint, an activity log, and a link to report an issue.
+- Every change is previewed, confirmed, checked against Qualys afterward, and logged locally.
