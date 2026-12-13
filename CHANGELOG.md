@@ -2,7 +2,7 @@
 
 Changes to API Actions for Qualys, newest first. Version numbers match the Chrome Web Store listing.
 
-## 1.0.2 (unreleased)
+## 1.0.2
 
 ### Add hosts to an asset (scan) group
 
