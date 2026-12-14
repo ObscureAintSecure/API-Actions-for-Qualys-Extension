@@ -31,6 +31,11 @@ async function loadForAccount() {
   state.assets.clear();
   state.tag = null;
   $('tag-rows').replaceChildren();
+  Object.assign(tree, { tags: null, t: null, filter: '' });
+  tree.open.clear();
+  $('tag-note').textContent = '';
+  $('tag-q').placeholder = 'Search tags by name';
+  $('tag-browse').textContent = 'Browse all tags';
   show('edit');
   renderTag();
   if (state.pending.items?.length) await addItems(state.pending.items);
@@ -58,8 +63,98 @@ function renderTag() {
   validate();
 }
 
+// "Browse all tags": every tag, loaded only when that button is clicked, shown as a tree.
+// Once loaded, Search filters the tree locally (no API call) until the account changes.
+const tree = { tags: null, t: null, open: new Set(), filter: '' };
+const TREE_MAX_ROWS = 1000;
+const DYNAMIC_NOTE = ' Only static tags can be added or removed by hand. Dynamic tags are greyed out.';
+
+function tagRow(t, depth, toggle, isOpen) {
+  const radio = el('input', { type: 'radio', name: 'tag', disabled: t.dynamic, checked: state.tag?.id === t.id });
+  radio.addEventListener('change', () => { state.tag = t; renderTag(); });
+  const name = el('td', {});
+  name.style.paddingLeft = `${4 + depth * 18}px`;
+  if (toggle) {
+    const b = el('button', { type: 'button', className: 'x', textContent: isOpen ? '▾' : '▸', title: isOpen ? 'Collapse' : 'Expand' });
+    b.setAttribute('aria-expanded', String(isOpen));
+    b.setAttribute('aria-label', `${isOpen ? 'Collapse' : 'Expand'} ${t.name}`);
+    b.addEventListener('click', () => {
+      if (tree.open.has(t.id)) tree.open.delete(t.id); else tree.open.add(t.id);
+      renderTree();
+    });
+    name.append(b);
+  } else {
+    name.append(el('span', { className: 'x', textContent: ' ' }));
+  }
+  name.append(document.createTextNode(t.name));
+  return el('tr', { className: t.dynamic ? 'muted' : '' },
+    el('td', {}, radio), name,
+    el('td', { textContent: t.id }),
+    el('td', { textContent: t.dynamic ? `Dynamic (${t.ruleType})` : 'Static' }));
+}
+
+function renderTree() {
+  const q = tree.filter.toLowerCase();
+  let show = null; // with a filter: matching tags plus their ancestors, all expanded
+  let matches = 0;
+  if (q) {
+    show = new Set();
+    for (const t of tree.tags) {
+      if (!t.name.toLowerCase().includes(q)) continue;
+      matches++;
+      for (let id = t.id; id && !show.has(id); id = tree.t.parent.get(id)) show.add(id);
+    }
+  }
+  const rows = [];
+  let cut = false;
+  const walk = (list, depth) => {
+    for (const t of list) {
+      if (show && !show.has(t.id)) continue;
+      if (rows.length >= TREE_MAX_ROWS) { cut = true; return; }
+      const kids = tree.t.kids.get(t.id) || [];
+      const open = show ? true : tree.open.has(t.id);
+      rows.push(tagRow(t, depth, !show && kids.length > 0, open));
+      if (open) walk(kids, depth + 1);
+    }
+  };
+  walk(tree.t.roots, 0);
+  $('tag-rows').replaceChildren(...rows);
+  const statics = tree.tags.filter((t) => !t.dynamic).length;
+  $('tag-note').textContent = `${tree.tags.length} tags (${statics} static).` +
+    (q ? ` ${matches} match "${tree.filter}".` : ' Click ▸ to open a branch, or search to filter.') +
+    (cut ? ` Showing the first ${TREE_MAX_ROWS} rows; search to narrow it down.` : '') + DYNAMIC_NOTE;
+}
+
+async function browseTags() {
+  $('tag-browse').disabled = true;
+  $('tag-search').disabled = true;
+  $('tag-note').textContent = '';
+  msg('Loading all tags…', 'busy');
+  try {
+    const tags = await QaaTags.listAllTags((n) => msg(`Loading all tags… ${n} so far`, 'busy'));
+    tree.tags = tags;
+    tree.t = QaaTags.tagTree(tags);
+    tree.open.clear();
+    tree.filter = $('tag-q').value.trim();
+    $('tag-q').placeholder = 'Filter tags by name';
+    $('tag-browse').textContent = 'Reload all tags';
+    msg('');
+    renderTree();
+  } catch (e) {
+    msg(e.message, 'bad');
+  } finally {
+    $('tag-browse').disabled = false;
+    $('tag-search').disabled = false;
+  }
+}
+$('tag-browse').addEventListener('click', browseTags);
+
 async function searchTags() {
   const q = $('tag-q').value.trim();
+  if (tree.tags) {
+    tree.filter = q;
+    return renderTree();
+  }
   if (!q) return msg('Type part of a tag name.', 'bad');
   msg('');
   $('tag-search').disabled = true;
@@ -67,7 +162,7 @@ async function searchTags() {
   try {
     const { tags, more } = await QaaTags.searchTags(q);
     $('tag-note').textContent = `${tags.length} tag(s) found.` + (more ? ' Qualys has more matches; make the search more specific.' : '') +
-      ' Only static tags can be added or removed by hand. Dynamic tags are greyed out.';
+      DYNAMIC_NOTE;
     $('tag-rows').replaceChildren(...tags.map((t) => {
       const radio = el('input', { type: 'radio', name: 'tag', disabled: t.dynamic });
       radio.addEventListener('change', () => {
