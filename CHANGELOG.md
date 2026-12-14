@@ -2,6 +2,11 @@
 
 Changes to API Actions for Qualys, newest first. Version numbers match the Chrome Web Store listing.
 
+## 1.0.3 (unreleased)
+
+- Fixed: right-clicking an asset in VMDR's Vulnerabilities list grouped by asset said "Couldn't read a selection from this page". **Add tag to assets**, **Remove tag from assets**, the auth record actions and **Add hosts to an asset (scan) group** now read the row you right-clicked. That view has no checkboxes, so it's one asset at a time.
+- The tag window finds that asset by its IP and name, since the row doesn't show an Asset ID. If more than one asset record matches, none is added and the window lists their Asset IDs, so you can add the right one manually.
+
 ## 1.0.2
 
 ### Add hosts to an asset (scan) group

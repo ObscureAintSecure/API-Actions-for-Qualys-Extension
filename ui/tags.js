@@ -99,9 +99,11 @@ async function addItems(items) {
   const ids = new Set();
   const hostIds = new Set();
   let noId = 0;
+  const byIp = []; // page rows with only a name and IP (VMDR list grouped by asset)
   for (const it of items) {
     if (it.assetId) ids.add(String(it.assetId));
     else if (it.hostId) hostIds.add(String(it.hostId));
+    else if (it.ip && !it.ips) byIp.push(it);
     else if (it.assetIds || it.hostIds || it.ips) {
       (it.assetIds || []).forEach((x) => ids.add(x));
       (it.hostIds || []).forEach((x) => hostIds.add(x));
@@ -114,6 +116,20 @@ async function addItems(items) {
     for (const a of assets) state.assets.set(a.id, a);
     const notes = [];
     if (missing.length) notes.push(`Not found in Qualys, skipped: ${missing.join(', ')}.`);
+    // An IP can belong to more than one asset record, so keep only the record whose name
+    // matches the row, and add nothing when that still leaves more than one.
+    if (byIp.length) {
+      const found = (await QaaTags.findAssets({ ips: [...new Set(byIp.map((it) => it.ip))] })).assets;
+      for (const it of byIp) {
+        const onIp = found.filter((a) => a.ip === it.ip);
+        const named = onIp.filter((a) => it.name && String(a.name || '').toLowerCase() === it.name.toLowerCase());
+        const hits = named.length ? named : onIp;
+        const label = it.name ? `${it.name} (${it.ip})` : it.ip;
+        if (hits.length === 1) state.assets.set(hits[0].id, hits[0]);
+        else if (!hits.length) notes.push(`Not found in Qualys, skipped: ${label}.`);
+        else notes.push(`${label} matches ${hits.length} assets (IDs ${hits.map((a) => a.id).join(', ')}), so none was added. Add the right one by Asset ID with "Add assets manually".`);
+      }
+    }
     if (noId) notes.push(`${noId} selected row(s) had no Asset ID or Host ID. Open the asset's details page or enter the ID with "Add assets manually".`);
     msg(notes.join(' '), notes.length ? 'warn' : '');
   } catch (e) {

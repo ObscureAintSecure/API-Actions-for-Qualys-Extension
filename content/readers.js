@@ -95,3 +95,23 @@ globalThis.QAA_CSAM_ASSETS = async ({ contextTarget } = {}) => {
   return null;
 };
 QAA_READERS.dupes = (ctx) => QAA_CSAM_ASSETS(ctx);
+
+// VMDR Vulnerabilities grouped by asset (#/vulnerabilities?...groupByPivot=ASSET), recon on qg3
+// 2026-12-14: react-table rows without checkboxes; the name cell links to
+// #/vulnerabilities/asset/<uuid> with the IP in the same cell. The row shows no Asset ID or
+// Host ID, so the item carries name and IP for the window to look up. Only the right-clicked
+// row can be read. Returns null on other pages, so the CSAM and VMDR list readers still apply.
+globalThis.QAA_VMDR_ASSETS = async ({ contextTarget } = {}) => {
+  if (!/[?&]groupByPivot=ASSET(&|$)/i.test(location.hash)) return null;
+  const ASSET = /^#\/vulnerabilities\/asset\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+  const IPV4 = /^\d{1,3}(\.\d{1,3}){3}$/;
+  const row = contextTarget?.isConnected ? contextTarget.closest('.rt-tbody .rt-tr-group') : null;
+  const link = row && [...row.querySelectorAll('a[href]')].find((a) => ASSET.test(a.getAttribute('href')));
+  if (!link) return { items: [], source: 'none' };
+  const cell = link.closest('.rt-td');
+  const ip = cell && [...cell.querySelectorAll('*')]
+    .map((e) => (e.children.length ? '' : e.textContent.trim()))
+    .find((t) => IPV4.test(t));
+  const assetUuid = link.getAttribute('href').match(ASSET)[1];
+  return { items: [{ assetUuid, name: link.textContent.trim(), ip: ip || null }], source: 'right-clicked row' };
+};
