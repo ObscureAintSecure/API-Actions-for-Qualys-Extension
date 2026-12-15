@@ -58,17 +58,25 @@ async function currentAccount() {
 async function render() {
   const { accounts, activeId } = await QaaAccounts.load();
   $('accounts-wrap').classList.toggle('hidden', !accounts.length);
-  $('accounts-summary').textContent = `Accounts (${accounts.length} signed in)`;
+  // Nothing stays signed in: every API call sends the saved password. The badge shows whether
+  // Qualys last accepted it (when saved, or after a later call) or rejected it (HTTP 401).
+  const rejected = accounts.filter((a) => a.rejectedAt).length;
+  $('accounts-summary').textContent = `Accounts (${accounts.length} saved${rejected ? `, ${rejected} password rejected` : ''})`;
+  $('accounts-summary').classList.toggle('status-bad', !!rejected);
   $('accounts').replaceChildren(...accounts.map((a) => {
     const radio = el('input', { type: 'radio', name: 'active', checked: a.id === activeId, title: 'Use this account' });
     radio.addEventListener('change', async () => { await QaaAccounts.setActive(a.id); render(); });
-    const out = el('button', { textContent: 'Sign out' });
+    const out = el('button', { textContent: 'Forget password', title: 'Deletes this account and its password from the browser' });
     out.addEventListener('click', async () => { await QaaAccounts.remove(a.id); render(); });
+    const badge = a.rejectedAt
+      ? el('span', { className: 'status-bad', textContent: 'Password rejected', title: `Qualys rejected the password ${ago(Date.now() - a.rejectedAt)}. Add the account again with the right password; it replaces this one.` })
+      : el('span', { className: 'status-ok', textContent: 'Verified', title: a.verifiedAt ? `Qualys accepted the password ${ago(Date.now() - a.verifiedAt)}` : 'Qualys accepted the password when it was saved' });
     return el('tr', {},
       el('td', {}, radio),
       el('td', { textContent: a.label }),
       el('td', { textContent: `${a.username} · ${a.platformId}` }),
       el('td', { textContent: a.company || '' }),
+      el('td', {}, badge),
       el('td', {}, out),
     );
   }));
@@ -153,6 +161,8 @@ async function renderApiStatus() {
 }
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'session' && statusAccId && changes[QualysApi.statusKey(statusAccId)]) renderApiStatus();
+  // A 401 (or the next accepted call) in any window changes the account's badge.
+  if (area === 'session' && changes.qaaAccounts && $('signin').classList.contains('hidden')) render();
 });
 $('api-check').addEventListener('click', async () => {
   $('api-check').disabled = true;
@@ -210,14 +220,14 @@ async function showSignin(p, opening = false) {
       return;
     }
     $('signin').classList.add('hidden');
-    $('signin-progress').textContent = `Waiting for you to allow access to ${api} in Chrome's prompt. The sign-in starts as soon as you allow it.`;
+    $('signin-progress').textContent = `Waiting for you to allow access to ${api} in Chrome's prompt. The check starts as soon as you allow it.`;
     $('signin-progress').classList.remove('hidden');
     return;
   }
   if (p.state === 'checking') {
     // Only the progress line shows: the form would look like nothing is happening.
     $('signin').classList.add('hidden');
-    $('signin-progress').textContent = `Signing in as ${p.username} (${p.platformId})… You can close this window: sign-in keeps going and the result shows here next time.`;
+    $('signin-progress').textContent = `Checking the password for ${p.username} (${p.platformId}) with Qualys… You can close this window: the check keeps going and the result shows here next time.`;
     $('signin-progress').classList.remove('hidden');
     return;
   }
@@ -230,13 +240,13 @@ async function showSignin(p, opening = false) {
     msg('signin-msg', '');
     $('signin').classList.add('hidden');
     await render();
-    msg('signed-in', `Signed in: ${p.label}${p.company ? ` (${p.company})` : ''}.`, 'ok');
+    msg('signed-in', `Verified and saved: ${p.label}${p.company ? ` (${p.company})` : ''}.`, 'ok');
   } else {
     $('signin').classList.remove('hidden');
     $('label').value = p.label || '';
     $('username').value = p.username || '';
     if (p.platformId) $('platform').value = p.platformId;
-    msg('signin-msg', `Sign-in failed for ${p.username}: ${p.message} Enter the password and try again.`, 'bad');
+    msg('signin-msg', `Not saved. Qualys didn't accept ${p.username}: ${p.message} Enter the password and try again.`, 'bad');
   }
   updateSigninBtn();
 }

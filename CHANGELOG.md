@@ -2,7 +2,14 @@
 
 Changes to API Actions for Qualys, newest first. Version numbers match the Chrome Web Store listing.
 
-## 1.0.3 (unreleased)
+## 1.0.4 (unreleased)
+
+### Accounts
+- The extension never signs in to Qualys: every API call sends the saved password. **Sign in** is now **Verify and save**, and **Sign out** is now **Forget password** (it still deletes the account and its password right away).
+- Each saved account shows **Verified**, or **Password rejected** once Qualys answers a call with HTTP 401, for example after the password was changed. The Accounts heading shows the count, so you see it with the list collapsed, and the account picker in the action windows marks it too. Add the account again to fix it; it replaces the old entry.
+- Verify and save is faster: the account is saved and shown as verified as soon as Qualys accepts the password. The company name is looked up afterwards and appears a moment later.
+
+## 1.0.3
 
 - New **Browse all tags** button in the tag window. It loads every tag only when you click it and shows them as a tree you can open branch by branch. Once loaded, the search box filters the tree without another call to Qualys. Dynamic tags stay greyed out.
 - Fixed: right-clicking an asset in VMDR's Vulnerabilities list grouped by asset said "Couldn't read a selection from this page". **Add tag to assets**, **Remove tag from assets**, the auth record actions and **Add hosts to an asset (scan) group** now read the row you right-clicked. That view has no checkboxes, so it's one asset at a time.

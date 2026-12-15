@@ -8,7 +8,7 @@ API Actions for Qualys is not affiliated with, endorsed by, or sponsored by Qual
 
 - [The short version](#the-short-version)
 - [Permissions](#permissions)
-- [Signing in and your credentials](#signing-in-and-your-credentials)
+- [Saving an account and your credentials](#saving-an-account-and-your-credentials)
 - [Multiple accounts and which one is used](#multiple-accounts-and-which-one-is-used)
 - [The right-click menu](#the-right-click-menu)
 - [Reading your selection from the page](#reading-your-selection-from-the-page)
@@ -22,7 +22,7 @@ API Actions for Qualys is not affiliated with, endorsed by, or sponsored by Qual
 
 ## The short version
 
-- You sign in with your own Qualys **API** username and password. They stay in your browser and are sent only to your Qualys platform's API server.
+- You use your own Qualys **API** username and password. They stay in your browser and are sent only to your Qualys platform's API server.
 - You pick vulnerabilities on a Qualys page (or type host IDs, IPs and QIDs), and the extension shows exactly which hosts and QIDs will change before anything happens.
 - Nothing changes in Qualys until you click the confirm button.
 - After the change, it asks Qualys for the actual state of each host and QID and shows you the result row by row.
@@ -33,16 +33,16 @@ API Actions for Qualys is not affiliated with, endorsed by, or sponsored by Qual
 | Permission | Why it's needed |
 |---|---|
 | `contextMenus` | Adds the **API Actions for Qualys** item to the right-click menu on Qualys pages. |
-| `storage` | Keeps your signed-in accounts and the last Qualys username seen per platform (session storage, cleared when the browser closes), and your last platform choice and the activity log (local storage), in your browser. |
+| `storage` | Keeps your saved accounts and the last Qualys username seen per platform (session storage, cleared when the browser closes), and your last platform choice and the activity log (local storage), in your browser. |
 | Qualys UI sites (`qualysguard.*`, `*.apps.qualys.*`) | Lets the extension read which vulnerabilities you selected and show its window on top of the Qualys page. |
-| Your Qualys API server (`qualysapi.*`) | Requested only when you sign in, and only for the platform you pick. It lets the extension call the Qualys API. |
+| Your Qualys API server (`qualysapi.*`) | Requested only when you add an account, and only for the platform you pick. It lets the extension call the Qualys API. |
 
-The API server permission is optional. Chrome asks you to approve it at sign-in. Until you do, the extension can't reach any Qualys API.
+The API server permission is optional. Chrome asks you to approve it when you add an account. Until you do, the extension can't reach any Qualys API.
 
-## Signing in and your credentials
+## Saving an account and your credentials
 
-1. The popup shows a notice explaining what happens to your credentials. You tick **I understand and agree** before you can sign in.
-2. You give the account a label (for example "Prod" or "Sandbox"), pick its Qualys platform (US1, US2, EU1 and so on), and enter the API username and password.
+1. The popup shows a notice explaining what happens to your credentials. You tick **I understand and agree** before you can save an account.
+2. You give the account a label (for example "Prod" or "Sandbox"), pick its Qualys platform (US1, US2, EU1 and so on), and enter the API username and password, then click **Verify and save**.
 3. Chrome asks you to allow access to that platform's API server.
 4. The popup hands the login to the extension's background worker, which makes one small API call (list one host) to check the login works, and one more (an empty ticket search) to read the subscription's company name from the response header. Because this runs in the background worker, closing the popup doesn't interrupt it; reopen the popup to see the result.
 5. The account is saved only if Qualys accepts the login. If it doesn't, nothing is saved, and the popup shows why with the label, username and platform filled in, so you only re-enter the password.
@@ -54,11 +54,13 @@ Where the credentials live:
 - They're sent only in the `Authorization` header (HTTP Basic auth, over HTTPS) to the API server of the platform you picked.
 - They're never written to the activity log, never written to disk by the extension, and never sent anywhere else.
 
-**Sign out** next to an account in the popup deletes that account's credentials immediately.
+There's no session with Qualys to sign in to or out of: every API call sends the saved username and password. Each account in the popup shows **Verified** (hover for when Qualys last accepted the password) or **Password rejected** once any call gets HTTP 401 from Qualys, for example after the password was changed. The next accepted call sets it back to Verified. To fix a rejected password, add the account again with the same username and platform; it replaces the old entry.
+
+**Forget password** next to an account in the popup deletes that account and its credentials immediately.
 
 ## Multiple accounts and which one is used
 
-You can sign in to several Qualys API accounts at once, for example a test subscription and production. Each is listed in the popup with its label, username, platform and company name. The list is in a collapsed **Accounts** section, so account names aren't on screen when someone else sees the popup; expand it to see or switch accounts. The selected **Active** account is used by the popup. The popup's activity log doesn't show account names either (the CSV export does).
+You can save several Qualys API accounts at once, for example a test subscription and production. Each is listed in the popup with its label, username, platform and company name. The list is in a collapsed **Accounts** section, so account names aren't on screen when someone else sees the popup; expand it to see or switch accounts. The selected **Active** account is used by the popup. The popup's activity log doesn't show account names either (the CSV export does).
 
 Changing the wrong subscription is the main risk with several accounts, so the window that ignores or restores always shows which account it will use:
 
@@ -242,13 +244,13 @@ All calls go to your platform's API server (`https://qualysapi.<platform>/...`) 
 
 | Call | When | Changes anything? |
 |---|---|---|
-| `GET /api/5.0/fo/asset/host/?action=list&truncation_limit=1` | Sign-in check | No |
+| `GET /api/5.0/fo/asset/host/?action=list&truncation_limit=1` | Account check (Verify and save) | No |
 | `GET /api/5.0/fo/asset/host/?action=list&details=All&ids=…` or `&ips=…` | Looking up hosts, and finding all host records on an IP | No |
 | `POST /qps/rest/2.0/search/am/hostasset` (`id IN`, up to 50 Asset IDs per call) | Turning a page's Asset IDs into Host IDs | No |
 | `GET /api/2.0/fo/asset/ip/?action=list&ips=…` | Checking which IPs Qualys will accept | No |
 | `POST /api/2.0/fo/ignore_vuln/index.php` (`action=ignore` or `restore`, `qids`, `ips` or `dns_contains`, `comments`, optional `reopen_ignored_days`) | Only after you click confirm, or the undo button | **Yes** |
 | `GET /api/2.0/fo/asset/host/vm/detection/?action=list&ids=…&qids=…&include_ignored=1` | Verifying results, and Re-check | No |
-| `GET /msp/ticket_list.php?states=IGNORED&since_ticket_number=2000000000` | Sign-in: read the company name from the response header (matches no tickets) | No |
+| `GET /msp/ticket_list.php?states=IGNORED&since_ticket_number=2000000000` | Account check: read the company name from the response header (matches no tickets) | No |
 
 In this table, `ignore_vuln` is the only call that changes anything in Qualys, and the extension only sends it after you confirm in the preview (or click the undo button for hosts changed by a DNS-name match). The other actions' write calls (ticket edit, tag update, auth record update, scan group edit, WAS ignore and restore, host purge, agent uninstall) are listed on each feature's page under docs/features, and each is sent only after its own preview and confirm.
 

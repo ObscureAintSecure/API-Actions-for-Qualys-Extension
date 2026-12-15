@@ -67,7 +67,7 @@
     <summary id="accounts-summary">Accounts</summary>
     <p class="small muted">Using: <strong id="who"></strong></p>
     <table>
-      <thead><tr><th>Active</th><th>Label</th><th>User and platform</th><th>Company</th><th></th></tr></thead>
+      <thead><tr><th>Active</th><th>Label</th><th>User and platform</th><th>Company</th><th>Password</th><th></th></tr></thead>
       <tbody id="accounts"></tbody>
     </table>
     <div class="row end"><button id="add-account">Add account</button></div>
@@ -79,7 +79,7 @@
   <section id="signin" class="hidden">
     <h2 style="margin-top:4px">Add a Qualys API account</h2>
     <div class="box">
-      <p><strong>Before you sign in</strong></p>
+      <p><strong>Before you add an account</strong></p>
       <p>This extension uses your Qualys <strong>API</strong> username and password to call the Qualys API for you.</p>
       <p>They're kept in browser session storage and deleted when you close the browser. They're sent only to your platform's Qualys API server, never to the developer or anyone else. No analytics or tracking.</p>
       <p>The account needs API access. Most actions need the Manager or Unit Manager role, and some need module access such as Asset Management or WAS. If you sign in to Qualys with SSO, you probably don't have an API password. Ask your Qualys admin for an API-enabled account.</p>
@@ -98,7 +98,7 @@
       <!-- Status ("Checking…", errors) sits next to the button so it's seen without scrolling. -->
       <div id="signin-msg" style="flex:1"></div>
       <button id="cancel-add" class="hidden">Cancel</button>
-      <button class="primary" id="signin-btn" disabled>Sign in</button>
+      <button class="primary" id="signin-btn" disabled title="Checks the username and password with Qualys, then saves them for this browser session">Verify and save</button>
     </div>
   </section>
 

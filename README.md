@@ -18,9 +18,9 @@ Not affiliated with, endorsed by, or sponsored by Qualys, Inc.
 
 ## Screenshots
 
-Sign in with one or more Qualys API accounts. The popup shows the active account, API calls left per endpoint, and an activity log.
+Save one or more Qualys API accounts. Each is checked with Qualys before it's saved. The popup shows the active account, API calls left per endpoint, and an activity log.
 
-![Popup: add an account, and the signed-in view with API status](docs/images/popup-accounts.jpg)
+![Popup: add an account, and the saved-account view with API status](docs/images/popup-accounts.jpg)
 
 Right-click on a Qualys page. The menu shows only the actions for the app you're in.
 
@@ -60,7 +60,7 @@ A source install doesn't update itself. To update, pull or download again, then 
 
 ## Use
 
-1. Click the toolbar icon, read the notice, give the account a label, pick your platform, and sign in with your API username and password. Add more accounts (for example test and production) with **Add account**; the ignore window shows which account it will use and picks it automatically from the Qualys page when it can.
+1. Click the toolbar icon, read the notice, give the account a label, pick your platform, enter your API username and password, and click **Verify and save**. Add more accounts (for example test and production) with **Add account**; the ignore window shows which account it will use and picks it automatically from the Qualys page when it can.
 2. On a Qualys vulnerability list, tick rows (or just right-click one row), right-click, and choose **API Actions for Qualys** → **Ignore vulnerability…** or **Restore ignored vulnerability…**.
 3. Add host IDs or IPs and QIDs, write a comment, and click **Review changes**.
 4. The preview shows the exact IP, QIDs, and host records each API call will change. Confirm.
