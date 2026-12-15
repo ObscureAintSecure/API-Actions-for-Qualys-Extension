@@ -2,7 +2,7 @@
 
 Changes to API Actions for Qualys, newest first. Version numbers match the Chrome Web Store listing.
 
-## 1.0.5 (unreleased)
+## 1.0.5
 
 - New **Rename assets…** in the VMDR/GAV/CSAM right-click menu. Type a new name per asset, or change them all at once: find and replace, add a prefix or suffix, or use each asset's DNS name, short DNS name or NetBIOS name. The preview shows old and new names and flags new names used by more than one asset. Each asset is renamed with its own call, checked afterwards, and can be renamed back with **Undo**.
 
