@@ -90,6 +90,7 @@ On Qualys pages, right-clicking shows **API Actions for Qualys**. The options de
 - **Restore ignored vulnerability…**
 - **Edit remediation tickets…**
 - **Add tag to assets…** / **Remove tag from assets…**
+- **Rename assets…**
 - **Find duplicate asset records…** (finding is read-only; optional purge of records you tick)
 - **Add IPs to an auth record…** / **Move IPs between auth records…**
 - **Add hosts to an asset (scan) group…**
@@ -216,6 +217,7 @@ Each action has its own page with the same pattern: pick, preview, confirm, run 
 
 - [Edit remediation tickets](features/tickets.md)
 - [Add or remove a tag](features/tags.md)
+- [Rename assets](features/rename.md)
 - [Find duplicate asset records](features/dupes.md) (for selected assets or the whole subscription; finding is read-only, purging ticked records needs a typed confirmation)
 - [Auth record IPs: add and move](features/authrecords.md)
 - [Add hosts to an asset (scan) group](features/groups.md)
@@ -252,7 +254,7 @@ All calls go to your platform's API server (`https://qualysapi.<platform>/...`) 
 | `GET /api/2.0/fo/asset/host/vm/detection/?action=list&ids=…&qids=…&include_ignored=1` | Verifying results, and Re-check | No |
 | `GET /msp/ticket_list.php?states=IGNORED&since_ticket_number=2000000000` | Account check: read the company name from the response header (matches no tickets) | No |
 
-In this table, `ignore_vuln` is the only call that changes anything in Qualys, and the extension only sends it after you confirm in the preview (or click the undo button for hosts changed by a DNS-name match). The other actions' write calls (ticket edit, tag update, auth record update, scan group edit, WAS ignore and restore, host purge, agent uninstall) are listed on each feature's page under docs/features, and each is sent only after its own preview and confirm.
+In this table, `ignore_vuln` is the only call that changes anything in Qualys, and the extension only sends it after you confirm in the preview (or click the undo button for hosts changed by a DNS-name match). The other actions' write calls (ticket edit, tag update, asset rename, auth record update, scan group edit, WAS ignore and restore, host purge, agent uninstall) are listed on each feature's page under docs/features, and each is sent only after its own preview and confirm.
 
 ## Rate limits and errors
 

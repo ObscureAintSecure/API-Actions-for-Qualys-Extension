@@ -6,7 +6,7 @@
   let frame = null;
 
   // Feature pages the modal iframe can show (ui/<name>.html). 'modal' is ignore/restore.
-  const FEATURES = new Set(['modal', 'tickets', 'tags', 'dupes', 'authrecords', 'groups', 'was']);
+  const FEATURES = new Set(['modal', 'tickets', 'tags', 'dupes', 'authrecords', 'groups', 'was', 'rename']);
 
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (msg?.cmd === 'open-modal') {

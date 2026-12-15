@@ -7,6 +7,7 @@ Actions:
 - **Ignore and restore specific QIDs on specific hosts**, so a false positive drops out of counts without ignoring that QID everywhere.
 - **Edit remediation tickets in bulk**: state (Open / Resolved), assignee, comment.
 - **Add or remove a static tag** on selected assets.
+- **Rename assets in bulk**: type a name per asset, or find and replace, add a prefix or suffix, or use each asset's DNS or NetBIOS name.
 - **Find duplicate records of an asset** (same IP, DNS or NetBIOS name) and see which one looks like the primary, for selected assets or the whole subscription. Optionally purge the extra records after a preview and a typed confirmation.
 - **Add IPs to an authentication record**, or move them from one record to another.
 - **Add hosts to an asset (scan) group**, or find hosts whose IP is in no scan group, with a suggested group for each.

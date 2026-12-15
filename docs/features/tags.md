@@ -21,7 +21,7 @@ You can also type Asset IDs, VM host IDs or IPv4 addresses under **Add assets ma
 | Purpose | Method and path | Body |
 |---|---|---|
 | Find tags | POST `/qps/rest/2.0/search/am/tag` | `Criteria name CONTAINS <text>` (Qualys returns up to 100) |
-| Find assets | POST `/qps/rest/2.0/search/am/hostasset` | `Criteria id IN`, `qwebHostId IN` or `address IN`, up to 50 values per call. If Qualys rejects `IN` or says a batch has more records, that batch is redone one value per call with `EQUALS` |
+| Find assets | POST `/qps/rest/2.0/search/am/hostasset` | `Criteria id IN` or `qwebHostId IN`, up to 50 values per call. If Qualys rejects `IN` or says a batch has more records, that batch is redone one value per call with `EQUALS`. IPs always use `address EQUALS`, one per call: Qualys refuses `IN` on `address` |
 | Read tags before and after | same search, `id IN` | up to 50 assets per call |
 | Change tag | POST `/qps/rest/2.0/update/am/hostasset/<id>` | `<HostAsset><tags><add or remove><TagSimple><id>…` |
 

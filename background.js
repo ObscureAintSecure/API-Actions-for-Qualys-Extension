@@ -18,6 +18,7 @@ const ACTIONS = {
   'qaa-sep-1': { group: 'vm', separator: true },
   'qaa-tag-add': { group: 'vm', feature: 'tags', mode: 'add', title: 'Add tag to assets…' },
   'qaa-tag-remove': { group: 'vm', feature: 'tags', mode: 'remove', title: 'Remove tag from assets…' },
+  'qaa-rename': { group: 'vm', feature: 'rename', mode: 'rename', title: 'Rename assets…' },
   'qaa-dupes': { group: 'vm', feature: 'dupes', mode: 'find', title: 'Find duplicate asset records…' },
   'qaa-sep-2': { group: 'vm', separator: true },
   'qaa-auth-add': { group: 'vm', feature: 'authrecords', mode: 'add', title: 'Add IPs to an auth record…' },
