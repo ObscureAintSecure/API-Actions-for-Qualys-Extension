@@ -2,7 +2,7 @@
 
 Changes to API Actions for Qualys, newest first. Version numbers match the Chrome Web Store listing.
 
-## 1.0.4 (unreleased)
+## 1.0.4
 
 ### Accounts
 - The extension never signs in to Qualys: every API call sends the saved password. **Sign in** is now **Verify and save**, and **Sign out** is now **Forget password** (it still deletes the account and its password right away).
