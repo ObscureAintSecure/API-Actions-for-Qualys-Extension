@@ -8,6 +8,7 @@ API Actions for Qualys is not affiliated with, endorsed by, or sponsored by Qual
 
 - [The short version](#the-short-version)
 - [Permissions](#permissions)
+- [After an update](#after-an-update)
 - [Saving an account and your credentials](#saving-an-account-and-your-credentials)
 - [Multiple accounts and which one is used](#multiple-accounts-and-which-one-is-used)
 - [The right-click menu](#the-right-click-menu)
@@ -33,11 +34,17 @@ API Actions for Qualys is not affiliated with, endorsed by, or sponsored by Qual
 | Permission | Why it's needed |
 |---|---|
 | `contextMenus` | Adds the **API Actions for Qualys** item to the right-click menu on Qualys pages. |
-| `storage` | Keeps your saved accounts and the last Qualys username seen per platform (session storage, cleared when the browser closes), and your last platform choice and the activity log (local storage), in your browser. |
+| `storage` | Keeps your saved accounts and the last Qualys username seen per platform, and a note that the extension was just updated (session storage, cleared when the browser closes), and your last platform choice and the activity log (local storage), in your browser. |
 | Qualys UI sites (`qualysguard.*`, `*.apps.qualys.*`) | Lets the extension read which vulnerabilities you selected and show its window on top of the Qualys page. |
 | Your Qualys API server (`qualysapi.*`) | Requested only when you add an account, and only for the platform you pick. It lets the extension call the Qualys API. |
 
 The API server permission is optional. Chrome asks you to approve it when you add an account. Until you do, the extension can't reach any Qualys API.
+
+## After an update
+
+When the Chrome Web Store updates the extension, the toolbar icon shows a **NEW** badge. Open the popup to see "Updated to X.Y.Z" with a link to the release notes; opening the popup clears the badge, and **Dismiss** clears the line.
+
+Qualys tabs that were already open keep running the old copy, which can't reach the updated extension. Within a couple of seconds each of those tabs shows a small banner, "API Actions for Qualys was updated or turned off. Refresh this tab to pick up the change," with a **Refresh** button. The extension never refreshes a tab by itself, since that would lose anything you typed on the page.
 
 ## Saving an account and your credentials
 
@@ -90,6 +97,7 @@ On Qualys pages, right-clicking shows **API Actions for Qualys**. The options de
 - **Restore ignored vulnerability…**
 - **Edit remediation tickets…**
 - **Add tag to assets…** / **Remove tag from assets…**
+- **Create tags…** / **Set tag criticality…**
 - **Rename assets…**
 - **Find duplicate asset records…** (finding is read-only; optional purge of records you tick)
 - **Add IPs to an auth record…** / **Move IPs between auth records…**
@@ -217,6 +225,7 @@ Each action has its own page with the same pattern: pick, preview, confirm, run 
 
 - [Edit remediation tickets](features/tickets.md)
 - [Add or remove a tag](features/tags.md)
+- [Create a tag hierarchy, set tag criticality](features/tagtools.md)
 - [Rename assets](features/rename.md)
 - [Find duplicate asset records](features/dupes.md) (for selected assets or the whole subscription; finding is read-only, purging ticked records needs a typed confirmation)
 - [Auth record IPs: add and move](features/authrecords.md)
@@ -254,7 +263,7 @@ All calls go to your platform's API server (`https://qualysapi.<platform>/...`) 
 | `GET /api/2.0/fo/asset/host/vm/detection/?action=list&ids=…&qids=…&include_ignored=1` | Verifying results, and Re-check | No |
 | `GET /msp/ticket_list.php?states=IGNORED&since_ticket_number=2000000000` | Account check: read the company name from the response header (matches no tickets) | No |
 
-In this table, `ignore_vuln` is the only call that changes anything in Qualys, and the extension only sends it after you confirm in the preview (or click the undo button for hosts changed by a DNS-name match). The other actions' write calls (ticket edit, tag update, asset rename, auth record update, scan group edit, WAS ignore and restore, host purge, agent uninstall) are listed on each feature's page under docs/features, and each is sent only after its own preview and confirm.
+In this table, `ignore_vuln` is the only call that changes anything in Qualys, and the extension only sends it after you confirm in the preview (or click the undo button for hosts changed by a DNS-name match). The other actions' write calls (ticket edit, tag update, tag create and criticality, asset rename, auth record update, scan group edit, WAS ignore and restore, host purge, agent uninstall) are listed on each feature's page under docs/features, and each is sent only after its own preview and confirm.
 
 ## Rate limits and errors
 

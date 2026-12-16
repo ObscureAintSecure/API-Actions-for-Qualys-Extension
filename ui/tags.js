@@ -300,8 +300,9 @@ function renderPreview() {
   const todo = state.plan.filter((p) => p.action !== 'noop');
   const unknown = state.plan.some((p) => !p.asset.tagsKnown);
   $('p-account').textContent = QaaShell.account()?.label || '';
-  $('summary').textContent = `${verbWord()} tag ${tagLabel()} ${state.mode === 'add' ? 'on' : 'from'} ${todo.length} of ${state.plan.length} asset(s).` +
-    (todo.length < state.plan.length ? ` ${state.plan.length - todo.length} need no change and won't be sent.` : '');
+  $('summary').replaceChildren(`${verbWord()} tag `, el('strong', { className: 'tag-name', textContent: state.tag.name }),
+    ` (${state.tag.id}) ${state.mode === 'add' ? 'on' : 'from'} ${todo.length} of ${state.plan.length} asset(s).` +
+    (todo.length < state.plan.length ? ` ${state.plan.length - todo.length} need no change and won't be sent.` : ''));
   $('p-warn').classList.toggle('hidden', !unknown);
   $('p-warn').textContent = unknown ? "Qualys didn't return the tag list for some assets, so the current state is unknown. Those will be sent anyway." : '';
   $('p-rows').replaceChildren(...state.plan.map((p) => el('tr', {},

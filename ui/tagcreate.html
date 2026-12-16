@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>API Actions for Qualys</title>
+  <link rel="stylesheet" href="ui.css">
+  <style>
+    html, body { background: transparent; height: 100%; }
+    body.overlay { background: rgba(20, 26, 36, 0.45); }
+    .dialog {
+      background: var(--bg);
+      max-width: 1060px;
+      margin: 4vh auto;
+      max-height: 92vh;
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 16px 18px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+    }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .x { border: 0; background: none; padding: 0 4px; color: var(--muted); }
+    .brand { font-size: 14px; font-weight: 600; color: var(--accent); }
+    .head { margin: -4px 0 4px; flex-wrap: nowrap; }
+    .acct { display: flex; gap: 5px; align-items: center; font-size: 13px; color: var(--muted); }
+    .acct label { margin: 0; font-weight: normal; }
+    .acct select { width: auto; max-width: 440px; font-size: 13px; padding: 1px 4px; }
+    .acct select:disabled { border-color: transparent; background: transparent; color: var(--fg); appearance: none; opacity: 1; }
+    .why { width: 20px; height: 20px; padding: 0; border-radius: 50%; font-size: 12px; line-height: 18px; }
+    .brand img { vertical-align: -4px; margin-right: 6px; }
+    textarea#outline { min-height: 260px; height: 100%; font-family: ui-monospace, Consolas, monospace; font-size: 15px; }
+    .howto ul { margin: 0 0 8px; padding-left: 20px; }
+    .howto li { margin: 2px 0; }
+    .howto code { font-weight: 700; font-size: 1.05em; }
+    .howto pre { margin: 2px 0 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--tint); font-size: 14px; }
+    .tag-name { font-size: 1.2em; padding: 1px 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--tint); }
+    progress { width: 100%; height: 14px; }
+    .run-scroll { max-height: 55vh; overflow: auto; border: 1px solid var(--line); border-radius: 4px; margin: 8px 0; }
+    .run-scroll table { margin: 0; }
+    .run-scroll thead th { position: sticky; top: 0; }
+    td.st { white-space: nowrap; font-weight: 600; }
+    tr.active td { background: #eef4ff; }
+    details pre { white-space: pre-wrap; font-size: 15px; max-height: 200px; overflow: auto; }
+  </style>
+</head>
+<body>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="title">
+    <div class="row head">
+      <div class="brand"><img src="../icons/icon32.png" alt="" width="18" height="18">API Actions for Qualys</div>
+      <span class="spacer"></span>
+      <div id="account-bar" class="acct hidden">
+        <label for="account">Account</label>
+        <select id="account"></select>
+        <button id="account-why" class="why hidden" type="button" aria-label="Why this account?">?</button>
+      </div>
+      <button class="x" id="close" title="Close" aria-label="Close">✕</button>
+    </div>
+    <h1 id="title">Create tags</h1>
+    <div id="account-note" class="box small hidden"></div>
+    <div id="msg"></div>
+
+    <!-- Step 1: where, and the list of tags -->
+    <section id="step-edit">
+      <h2>1. Where do the new tags go?</h2>
+      <p class="small muted">To create them at the top level, don't pick anything. To create them under a tag you already have, search for it or browse the tree, and pick it.</p>
+      <div class="row">
+        <input type="text" id="tag-q" placeholder="Search tags by name" style="flex:1" spellcheck="false">
+        <button id="tag-search">Search</button>
+        <button id="tag-browse" type="button" title="Loads every tag in the subscription and shows the hierarchy">Browse all tags</button>
+      </div>
+      <p id="tag-note" class="small muted"></p>
+      <div class="run-scroll" style="max-height:240px">
+        <table>
+          <thead><tr><th></th><th>Name</th><th>Tag ID</th><th>Type</th><th>Criticality</th></tr></thead>
+          <tbody id="tag-rows"></tbody>
+        </table>
+      </div>
+      <div class="row"><p id="where" class="small" style="flex:1"></p><button id="top-level" type="button" class="hidden">Clear, use the top level</button></div>
+
+      <h2>2. Type the tags</h2>
+      <div class="grid2">
+        <textarea id="outline" spellcheck="false" aria-label="Tags to create, one per line"></textarea>
+        <div class="howto small">
+          <ul>
+            <li>One tag per line. For a single tag, just type its name.</li>
+            <li>To make a tag a child of the line above it, start the line with <code>&gt;</code>. Each extra <code>&gt;</code> goes one level deeper.</li>
+            <li>Optional: end a line with <code>;crit=1</code> to <code>;crit=5</code> to set that tag's criticality.</li>
+            <li>Blank lines and lines starting with <code>#</code> are ignored.</li>
+            <li>A tag that already exists in the same place is reused, not created twice. New tags are static.</li>
+          </ul>
+          <div class="muted">One tag:</div>
+          <pre>Branch office</pre>
+          <div class="muted">A hierarchy:</div>
+          <pre>Servers
+&gt;Web ;crit=4
+&gt;&gt;Production
+&gt;&gt;Staging
+&gt;Database ;crit=5</pre>
+        </div>
+      </div>
+      <div class="row end" style="margin-top:12px">
+        <button class="primary" id="review">Review changes</button>
+      </div>
+    </section>
+
+    <!-- Step 2: preview and confirm -->
+    <section id="step-preview" class="hidden">
+      <p>Qualys account: <strong id="p-account"></strong></p>
+      <p id="summary"></p>
+      <div id="p-warn" class="box warn hidden"></div>
+      <div class="run-scroll">
+        <table>
+          <thead><tr><th>Line</th><th>Tag</th><th>Under</th><th>Criticality</th><th>Change</th></tr></thead>
+          <tbody id="p-rows"></tbody>
+        </table>
+      </div>
+      <div class="row end">
+        <button id="back">Back</button>
+        <button class="primary" id="confirm"></button>
+      </div>
+    </section>
+
+    <!-- Step 3: running and results -->
+    <section id="step-run" class="hidden">
+      <p id="progress"></p>
+      <progress id="bar" value="0" max="1"></progress>
+      <p id="counts" class="small muted"></p>
+      <div class="run-scroll">
+        <table>
+          <thead><tr><th>Status</th><th>Tag</th><th>Under</th><th>Tag ID</th><th>Details</th></tr></thead>
+          <tbody id="run-rows"></tbody>
+        </table>
+      </div>
+      <div id="undo-warn" class="box warn hidden"></div>
+      <div class="row end">
+        <button id="undo" class="hidden"></button>
+        <button class="primary hidden" id="done">Done</button>
+      </div>
+    </section>
+  </div>
+
+  <script src="../lib/platforms.js"></script>
+  <script src="../lib/accounts.js"></script>
+  <script src="../lib/qualys.js"></script>
+  <script src="../lib/activity.js"></script>
+  <script src="../lib/log.js"></script>
+  <script src="../lib/shell.js"></script>
+  <script src="../lib/tags.js"></script>
+  <script src="../lib/tagtools.js"></script>
+  <script src="../lib/tagpicker.js"></script>
+  <script src="tagcreate.js"></script>
+</body>
+</html>

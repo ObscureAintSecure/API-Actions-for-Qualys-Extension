@@ -2,6 +2,15 @@
 
 Changes to API Actions for Qualys, newest first. Version numbers match the Chrome Web Store listing.
 
+## 1.0.7 (unreleased)
+
+- New **Create tags…** in the VMDR/GAV/CSAM right-click menu. Type the hierarchy as a short list (one tag per line, `>` for each level down, optional `;crit=1-5`), at the top level or under an existing tag. Tags that already exist under the same parent are reused. Each tag is created with its own call, read back, and **Undo** deletes only the tags the run created.
+- New **Set tag criticality…**: tick tags (optionally with all their child tags), pick 1 to 5, preview old and new scores, then **Undo** puts the old scores back. Qualys system tags are greyed out. Tags with no score can't be cleared again through the API, and the preview says so.
+- **Add/Remove tag** preview: the tag name now stands out (bold, larger, boxed) so you can see which tag you're about to send.
+- After an update, the toolbar icon shows **NEW**, and the popup says which version you're on with a link to these release notes.
+- Qualys tabs left open during an update now show a small banner asking you to refresh the tab. Before, the right-click menu silently did nothing in those tabs until you refreshed.
+- When two saved accounts are on the same platform and the page doesn't show who's signed in, the account note now says which account it used and how to let the extension match it: open the Qualys user menu (your initials, top right) once.
+
 ## 1.0.5
 
 - New **Rename assets…** in the VMDR/GAV/CSAM right-click menu. Type a new name per asset, or change them all at once: find and replace, add a prefix or suffix, or use each asset's DNS name, short DNS name or NetBIOS name. The preview shows old and new names and flags new names used by more than one asset. Each asset is renamed with its own call, checked afterwards, and can be renamed back with **Undo**.

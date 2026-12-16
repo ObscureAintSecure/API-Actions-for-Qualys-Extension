@@ -18,6 +18,8 @@ const ACTIONS = {
   'qaa-sep-1': { group: 'vm', separator: true },
   'qaa-tag-add': { group: 'vm', feature: 'tags', mode: 'add', title: 'Add tag to assets…' },
   'qaa-tag-remove': { group: 'vm', feature: 'tags', mode: 'remove', title: 'Remove tag from assets…' },
+  'qaa-tag-create': { group: 'vm', feature: 'tagcreate', mode: 'create', title: 'Create tags…' },
+  'qaa-tag-crit': { group: 'vm', feature: 'tagcrit', mode: 'set', title: 'Set tag criticality…' },
   'qaa-rename': { group: 'vm', feature: 'rename', mode: 'rename', title: 'Rename assets…' },
   'qaa-dupes': { group: 'vm', feature: 'dupes', mode: 'find', title: 'Find duplicate asset records…' },
   'qaa-sep-2': { group: 'vm', separator: true },
@@ -33,7 +35,20 @@ const UI_MATCHES = chrome.runtime.getManifest().content_scripts[0].matches;
 const groupPatterns = (g) => UI_MATCHES.flatMap((m) => GROUPS[g].paths.map((p) => m.replace(/\/\*$/, `/${p}/*`)));
 const pendingKey = (tabId) => `qaaPending:${tabId}`;
 
-chrome.runtime.onInstalled.addListener(async () => {
+// After an update (not a fresh install, not a reload of the same version), mark the
+// toolbar icon and let the popup say what changed. Session storage: cleared when the
+// browser closes, like the badge itself. The popup clears both.
+const UPDATED_KEY = 'qaaUpdatedTo';
+async function noteUpdate(details) {
+  const version = chrome.runtime.getManifest().version;
+  if (details.reason !== 'update' || details.previousVersion === version) return;
+  await chrome.storage.session.set({ [UPDATED_KEY]: { from: details.previousVersion, to: version } });
+  await chrome.action.setBadgeBackgroundColor({ color: '#1a56db' });
+  await chrome.action.setBadgeText({ text: 'NEW' });
+}
+
+chrome.runtime.onInstalled.addListener(async (details) => {
+  noteUpdate(details).catch(() => {});
   await chrome.contextMenus.removeAll(); // menus persist across updates; avoid duplicate ids
   const contexts = ['all'];
   const all = Object.keys(GROUPS).flatMap(groupPatterns);

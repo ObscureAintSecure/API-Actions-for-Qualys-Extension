@@ -24,6 +24,14 @@
     <button class="link small" id="about-open" type="button">About</button>
   </div>
 
+  <!-- Shown once after the extension updates itself, until dismissed. -->
+  <div id="updated" class="box row hidden">
+    <span id="updated-text"></span>
+    <button class="link" id="updated-notes" type="button" title="Opens the release notes on GitHub in a new tab">See what's new</button>
+    <span class="spacer"></span>
+    <button class="link small" id="updated-dismiss" type="button">Dismiss</button>
+  </div>
+
   <!-- Shown when the active tab isn't a Qualys page this extension runs on. -->
   <section id="off-qualys" class="hidden">
     <div class="box">
@@ -48,6 +56,7 @@
       <li>Ignore or restore vulnerabilities on specific hosts</li>
       <li>Edit remediation tickets in bulk</li>
       <li>Add or remove a tag on assets</li>
+      <li>Create a tag hierarchy, set tag criticality</li>
       <li>Rename assets in bulk</li>
       <li>Add hosts to an asset (scan) group, or find hosts in no scan group</li>
       <li>Find duplicate records of an asset</li>

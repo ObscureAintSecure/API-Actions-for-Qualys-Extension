@@ -1,12 +1,13 @@
 // Content script on Qualys UI pages. Reads which rows are selected (scrolling long lists to
 // collect rows Qualys has not rendered yet, then restoring the scroll position) and
 // shows the extension's modal in an iframe. It never sees credentials and never
-// changes the Qualys page beyond adding and removing that iframe.
+// changes the Qualys page beyond adding and removing that iframe, and a small
+// "refresh this tab" banner after the extension is updated.
 (() => {
   let frame = null;
 
   // Feature pages the modal iframe can show (ui/<name>.html). 'modal' is ignore/restore.
-  const FEATURES = new Set(['modal', 'tickets', 'tags', 'dupes', 'authrecords', 'groups', 'was', 'rename']);
+  const FEATURES = new Set(['modal', 'tickets', 'tags', 'dupes', 'authrecords', 'groups', 'was', 'rename', 'tagcreate', 'tagcrit']);
 
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (msg?.cmd === 'open-modal') {
@@ -90,7 +91,49 @@
     return lastUser;
   }
 
+  // After the extension is updated, reloaded or turned off, this copy keeps running in
+  // tabs that were already open but can no longer reach the extension (chrome.runtime.id
+  // goes away). Say so once, in a small banner, instead of failing silently.
+  let orphaned = false;
+  function showRefreshBanner() {
+    const host = document.createElement('div');
+    const root = host.attachShadow({ mode: 'closed' });
+    const style = document.createElement('style');
+    style.textContent = `
+      .bar { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 2147483647;
+        display: flex; gap: 10px; align-items: center; max-width: calc(100vw - 24px);
+        background: #fff8e1; border: 1px solid #e0c97a; border-radius: 6px; padding: 7px 10px 7px 12px;
+        font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: #222;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15); }
+      button { font: inherit; padding: 2px 10px; border: 1px solid #b9a25a; border-radius: 4px; background: #fff; color: #222; cursor: pointer; }
+      button.x { border: 0; background: none; padding: 0 4px; color: #777; font-size: 16px; }`;
+    const bar = document.createElement('div');
+    bar.className = 'bar';
+    bar.setAttribute('role', 'status');
+    const text = document.createElement('span');
+    text.textContent = 'API Actions for Qualys was updated or turned off. Refresh this tab to pick up the change.';
+    const refresh = document.createElement('button');
+    refresh.textContent = 'Refresh';
+    refresh.addEventListener('click', () => location.reload());
+    const close = document.createElement('button');
+    close.className = 'x';
+    close.textContent = '\u2715';
+    close.title = 'Dismiss';
+    close.setAttribute('aria-label', 'Dismiss');
+    close.addEventListener('click', () => host.remove());
+    bar.append(text, refresh, close);
+    root.append(style, bar);
+    document.documentElement.appendChild(host);
+  }
+
   setInterval(() => {
+    if (orphaned) return;
+    if (!chrome.runtime?.id) {
+      orphaned = true;
+      frame?.remove(); // its extension page is gone too
+      showRefreshBanner();
+      return;
+    }
     pageUser();
     const m = location.hash.match(ASSET_DETAILS);
     if (!m || assetIds.get(m[1])?.hostId) return;

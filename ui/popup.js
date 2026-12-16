@@ -31,9 +31,26 @@ $('about-open').addEventListener('click', () => $('about').showModal());
 $('report-open').addEventListener('click', () => {
   chrome.tabs.create({ url: 'https://github.com/ObscureAintSecure/API-Actions-for-Qualys-Extension/issues/new/choose' });
 });
-$('release-notes').addEventListener('click', () => {
-  chrome.tabs.create({ url: 'https://github.com/ObscureAintSecure/API-Actions-for-Qualys-Extension/blob/main/CHANGELOG.md' });
-});
+const RELEASE_NOTES = 'https://github.com/ObscureAintSecure/API-Actions-for-Qualys-Extension/blob/main/CHANGELOG.md';
+$('release-notes').addEventListener('click', () => chrome.tabs.create({ url: RELEASE_NOTES }));
+
+// Set by background.js after an update. Opening the popup clears the toolbar badge;
+// the line stays until dismissed or the release notes are opened.
+const UPDATED_KEY = 'qaaUpdatedTo';
+async function showUpdated() {
+  chrome.action.setBadgeText({ text: '' });
+  const u = (await chrome.storage.session.get(UPDATED_KEY))[UPDATED_KEY];
+  if (!u?.to) return;
+  const done = () => {
+    $('updated').classList.add('hidden');
+    chrome.storage.session.remove(UPDATED_KEY);
+  };
+  $('updated-text').replaceChildren('Updated to ', el('strong', { textContent: String(u.to) }), '.');
+  $('updated-notes').addEventListener('click', () => { done(); chrome.tabs.create({ url: RELEASE_NOTES }); });
+  $('updated-dismiss').addEventListener('click', done);
+  $('updated').classList.remove('hidden');
+}
+showUpdated();
 $('about-close').addEventListener('click', () => $('about').close());
 
 async function init() {
