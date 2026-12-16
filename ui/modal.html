@@ -59,7 +59,10 @@
       <div class="row">
         <label class="inline"><input type="radio" name="mode" value="ignore" checked> Ignore</label>
         <label class="inline"><input type="radio" name="mode" value="restore"> Restore (un-ignore)</label>
+        <span class="spacer"></span>
+        <a id="tickets-link" class="small" target="_blank" rel="noopener" title="Opens Qualys's Remediation tickets list in a new tab">View remediation tickets in Qualys</a>
       </div>
+      <p id="mode-note" class="small muted"></p>
 
       <p><button id="manual-open" class="reveal" type="button">Add hosts and QIDs manually</button></p>
       <div id="manual" class="hidden">
@@ -93,6 +96,7 @@
         <input type="number" id="reopen" min="1" max="730" style="width:150px">
       </div>
       <div class="row end" style="margin-top:12px">
+        <span id="review-why" class="small muted"></span>
         <button class="primary" id="review" disabled>Review changes</button>
       </div>
     </section>
@@ -101,6 +105,7 @@
     <section id="step-preview" class="hidden">
       <p>Qualys account: <strong id="p-account"></strong></p>
       <p id="summary"></p>
+      <div id="ticket-effect" class="box"></div>
       <p id="noeffect" class="small muted hidden"></p>
       <div id="already" class="box hidden">
         <p id="already-head" class="small" style="margin-top:0"></p>

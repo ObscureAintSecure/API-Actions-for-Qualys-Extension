@@ -12,8 +12,8 @@ const GROUPS = {
 };
 // Submenu item id -> group, feature page (ui/<feature>.html) and mode. A null entry is a separator.
 const ACTIONS = {
-  'qaa-ignore': { group: 'vm', feature: 'modal', mode: 'ignore', title: 'Ignore vulnerability…' },
-  'qaa-restore': { group: 'vm', feature: 'modal', mode: 'restore', title: 'Restore ignored vulnerability…' },
+  'qaa-ignore': { group: 'vm', feature: 'modal', mode: 'ignore', title: 'Ignore vulnerability (saves ticket as Closed/Ignored)…' },
+  'qaa-restore': { group: 'vm', feature: 'modal', mode: 'restore', title: 'Restore ignored vulnerability (reopens its remediation ticket)…' },
   'qaa-tickets': { group: 'vm', feature: 'tickets', mode: 'edit', title: 'Edit remediation tickets…' },
   'qaa-sep-1': { group: 'vm', separator: true },
   'qaa-tag-add': { group: 'vm', feature: 'tags', mode: 'add', title: 'Add tag to assets…' },

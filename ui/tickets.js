@@ -39,7 +39,7 @@ async function init() {
   const items = ctx.pending.items || [];
   $('sel-note').textContent = items.length
     ? `${items.length} detection(s) selected on the Qualys page. Looking for their remediation tickets.`
-    : (ctx.pending.page?.dashboard ? qaaEmptySelectionText(ctx.pending.page, 'Use "Find tickets manually".') : 'Nothing was selected on the page. Use "Find tickets manually".');
+    : qaaEmptySelectionText(ctx.pending.page, 'Use "Find tickets manually".');
   if (items.length) {
     await findFromItems(items);
   }
@@ -47,6 +47,7 @@ async function init() {
 
 async function onAccount(account) {
   state.account = account;
+  $('tickets-link').href = qaaTicketsUrl(account.platformId);
   if (state.started) {
     state.tickets.clear();
     renderTickets();

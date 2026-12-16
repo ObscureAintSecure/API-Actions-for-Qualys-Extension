@@ -23,7 +23,7 @@
     const parts = [];
     if (n) parts.push(`${n} asset${n === 1 ? '' : 's'} from the page`);
     if (selection.unresolved) parts.push(`${selection.unresolved} on the page can't be resolved here (open its Asset Details page first, or enter its host ID)`);
-    $('sel-info').textContent = parts.length ? `Selected: ${parts.join('; ')}.` : pending?.page?.dashboard ? qaaEmptySelectionText(pending.page, 'Use "Add hosts manually".') : 'No selection was read from the page. Use "Add hosts manually".';
+    $('sel-info').textContent = parts.length ? `Selected: ${parts.join('; ')}.` : qaaEmptySelectionText(pending?.page, 'Use "Add hosts manually", or "Scan whole subscription".');
   }
 
   async function onAccount() {

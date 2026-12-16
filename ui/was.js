@@ -77,7 +77,7 @@
     const ids = (pending.items || []).map((i) => i.findingId).filter(Boolean).map(String);
     if (ids.length) await addIds(ids);
     else if (pending.items?.length) msg('The selection on this page is not a WAS finding list, so it was ignored. Use "Add findings manually".', 'warn');
-    else if (!QaaShell.standalone) msg(pending.page?.dashboard ? qaaEmptySelectionText(pending.page, 'Use "Add findings manually".') : 'No WAS findings were read from this page. Use "Add findings manually".');
+    else if (!QaaShell.standalone) msg(qaaEmptySelectionText(pending.page, 'Use "Add findings manually".'));
     render();
   }
 

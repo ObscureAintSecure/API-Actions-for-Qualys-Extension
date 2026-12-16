@@ -93,8 +93,8 @@ On Qualys pages, right-clicking shows **API Actions for Qualys**. The options de
 
 **VMDR/GAV/CSAM** (pages under `/vm/`, `/am/` and `/fo/`):
 
-- **Ignore vulnerability…**
-- **Restore ignored vulnerability…**
+- **Ignore vulnerability (saves ticket as Closed/Ignored)…**
+- **Restore ignored vulnerability (reopens its remediation ticket)…**
 - **Edit remediation tickets…**
 - **Add tag to assets…** / **Remove tag from assets…**
 - **Create tags…** / **Set tag criticality…**

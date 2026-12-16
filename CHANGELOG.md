@@ -2,7 +2,17 @@
 
 Changes to API Actions for Qualys, newest first. Version numbers match the Chrome Web Store listing.
 
-## 1.0.7 (unreleased)
+## 1.0.8 (unreleased)
+
+- When nothing was read from a list page, the message now says what to do: tick the checkbox on the rows you want, or right-click directly on one row (not empty space or the column headers), then choose the action again.
+- Fixed: **Edit remediation tickets** stopped with "Qualys sent a response this extension could not read". Qualys's ticket list echoes one of the extension's parameters back as `<>1</>`, a tag with no name, which isn't valid XML. The extension now removes that before reading. It also drops control characters that XML doesn't allow, which can come through in scan output. If a response still can't be read, the message now gives the HTTP status, content type, size and where the parser stopped, and an HTML page sent in place of an API answer is reported as such instead of counting as "no results".
+- **Ignore / Restore vulnerability** and **Edit remediation tickets** have a **View remediation tickets in Qualys** link that opens Qualys's own ticket list for your platform.
+- The Ignore window explains that Qualys keeps an ignore on the host's remediation ticket (set to Closed/Ignored, created first if there is none). In Restore mode, pairs that aren't ignored are listed in the preview as nothing to restore.
+- The menu items now say what happens to the ticket: **Ignore vulnerability (saves ticket as Closed/Ignored)…** and **Restore ignored vulnerability (reopens its remediation ticket)…**
+- The Ignore and Restore review step says what happens to each ticket (set to **Closed/Ignored**, opened first if there is none, reopened after the days you set; or reopened as **Open/Reopened** for a restore), and the confirm button says it too.
+- When **Review changes** is greyed out, the window says why: no pairs yet, no comment (Qualys requires one), or reopen days out of range.
+
+## 1.0.7
 
 - New **Create tags…** in the VMDR/GAV/CSAM right-click menu. Type the hierarchy as a short list (one tag per line, `>` for each level down, optional `;crit=1-5`), at the top level or under an existing tag. Tags that already exist under the same parent are reused. Each tag is created with its own call, read back, and **Undo** deletes only the tags the run created.
 - New **Set tag criticality…**: tick tags (optionally with all their child tags), pick 1 to 5, preview old and new scores, then **Undo** puts the old scores back. Qualys system tags are greyed out. Tags with no score can't be cleared again through the API, and the preview says so.

@@ -52,7 +52,7 @@ async function init() {
     pending = await chrome.runtime.sendMessage({ cmd: 'get-selection' });
   }
   state.pending = pending || {};
-  if (pending?.mode) setMode(pending.mode);
+  setMode(pending?.mode === 'restore' ? 'restore' : 'ignore');
 
   // Pick the account: the popup names one; on a Qualys page, match the page's
   // platform and signed-in Qualys username (or the last one seen for that host).
@@ -94,6 +94,7 @@ $('account-why').addEventListener('click', () => $('account-note').classList.tog
 // Switching accounts reloads the page selection, since host IDs belong to one subscription.
 async function useAccount(id) {
   state.account = state.candidates.find((a) => a.id === id);
+  $('tickets-link').href = qaaTicketsUrl(state.account.platformId);
   QualysApi.useAccount(id);
   $('account').value = id;
   state.pairs.clear();
@@ -117,6 +118,10 @@ function setMode(mode) {
   document.querySelector(`input[name="mode"][value="${mode}"]`).checked = true;
   $('reopen-wrap').classList.toggle('hidden', mode !== 'ignore');
   $('title').textContent = mode === 'ignore' ? 'Ignore vulnerabilities' : 'Restore ignored vulnerabilities';
+  // Per the ignore_vuln docs: Qualys keeps the ignore on the host's remediation ticket.
+  $('mode-note').textContent = mode === 'ignore'
+    ? 'Qualys records an ignore on the remediation ticket for that host and QID: the ticket is set to Closed/Ignored, and created first if the host has none.'
+    : 'Restore reopens the ignored ticket (Open/Reopened). Pairs that aren\'t ignored now are shown in the preview and skipped.';
 }
 
 // items: [{ hostId?, assetId?, assetUuid?, ip?, qid }]. Page items carry an Asset ID
@@ -189,6 +194,10 @@ function validate() {
   const days = $('reopen').value;
   const daysOk = state.mode !== 'ignore' || !days || (Number.isInteger(+days) && +days >= 1 && +days <= 730);
   $('review').disabled = !(state.pairs.size && comment && daysOk);
+  // Say why Review is greyed out, first missing thing only.
+  $('review-why').textContent = !state.pairs.size ? 'Add at least one host and QID pair to continue.'
+    : !comment ? 'Enter a comment to continue. Qualys requires one.'
+      : !daysOk ? 'Reopen days must be a whole number from 1 to 730.' : '';
 }
 
 document.querySelectorAll('input[name="mode"]').forEach((r) => r.addEventListener('change', () => {
@@ -300,6 +309,19 @@ function renderPreview() {
   const extra = state.ipCalls.flatMap((c) => c.affects.filter((a) => !a.selected));
   $('summary').textContent =
     `${verb()} ${affects.length} host and QID pair(s) on ${hostCount} host record(s), using ${calls.length} API call(s).`;
+  // What Qualys does to the remediation tickets (ignore_vuln docs: closes the ticket as
+  // Closed/Ignored, creating one if none; restore reopens it as Open/Reopened).
+  const days = $('reopen').value;
+  $('ticket-effect').classList.toggle('hidden', !affects.length);
+  $('ticket-effect').replaceChildren(...(state.mode === 'ignore'
+    ? [el('strong', { textContent: 'What happens in Qualys: ' }),
+      `for each of these ${affects.length} pair(s), the remediation ticket for that host and QID is set to `,
+      el('strong', { textContent: 'Closed/Ignored' }),
+      ". If there's no ticket yet, Qualys opens one and sets it to Closed/Ignored straight away." +
+        (days ? ` Qualys reopens it automatically after ${days} day(s).` : '')]
+    : [el('strong', { textContent: 'What happens in Qualys: ' }),
+      `for each of these ${affects.length} pair(s), the ignored remediation ticket is reopened (`,
+      el('strong', { textContent: 'Open/Reopened' }), ').']));
 
   $('calls').replaceChildren(...calls.map((c) => {
     const hosts = [...new Set(c.affects.map((a) => a.hostId))].map((id) => {
@@ -329,9 +351,10 @@ function renderPreview() {
   $('extra-held').textContent = held.length
     ? `Not ticked: the ${held.length} selected pair(s) on these IPs will be skipped; the rest go ahead.`
     : '';
-  const doneWord = state.mode === 'ignore' ? 'ignored' : 'active (not ignored)';
   $('already').classList.toggle('hidden', !state.already.length);
-  $('already-head').textContent = `${state.already.length} pair(s) are already ${doneWord} in Qualys and won't be sent again:`;
+  $('already-head').textContent = state.mode === 'ignore'
+    ? `${state.already.length} pair(s) are already ignored in Qualys and won't be sent again:`
+    : `${state.already.length} pair(s) aren't ignored in Qualys, so there's nothing to restore. They won't be sent:`;
   $('already-list').replaceChildren(...state.already.map((a) => el('li', { textContent: label(a) })));
   const quiet = new Set(state.noEffect.map((a) => a.hostId)).size;
   $('noeffect').textContent = quiet
@@ -340,7 +363,9 @@ function renderPreview() {
   $('noeffect').classList.toggle('hidden', !quiet);
   $('p-comment').textContent = $('comment').value.trim();
   $('p-account').textContent = QaaAccounts.describe(state.account);
-  $('confirm').textContent = affects.length ? `${verb()} ${affects.length} pair(s)` : 'Nothing to send';
+  $('confirm').textContent = !affects.length ? 'Nothing to send'
+    : state.mode === 'ignore' ? `Ignore ${affects.length} pair(s): set tickets to Closed/Ignored`
+      : `Restore ${affects.length} pair(s): reopen tickets`;
   $('confirm').disabled = !affects.length;
 }
 
@@ -572,8 +597,7 @@ $('recheck').addEventListener('click', verify);
 // Link to Qualys's own Remediation tickets page (where ignored tickets live) on the
 // account's platform, opened in a new tab.
 function showIgnoredLink() {
-  const platform = qaaPlatform(state.account.platformId);
-  $('ignored-link').href = `https://${platform.ui}/fo/remedy/`;
+  $('ignored-link').href = qaaTicketsUrl(state.account.platformId);
   $('ignored-link').textContent = 'Open the Qualys Remediation tickets page in a new tab';
   $('ignored-link-wrap').classList.remove('hidden');
 }
