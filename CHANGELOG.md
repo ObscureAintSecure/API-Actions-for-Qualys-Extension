@@ -2,7 +2,7 @@
 
 Changes to API Actions for Qualys, newest first. Version numbers match the Chrome Web Store listing.
 
-## 1.0.8 (unreleased)
+## 1.0.8
 
 - When nothing was read from a list page, the message now says what to do: tick the checkbox on the rows you want, or right-click directly on one row (not empty space or the column headers), then choose the action again.
 - Fixed: **Edit remediation tickets** stopped with "Qualys sent a response this extension could not read". Qualys's ticket list echoes one of the extension's parameters back as `<>1</>`, a tag with no name, which isn't valid XML. The extension now removes that before reading. It also drops control characters that XML doesn't allow, which can come through in scan output. If a response still can't be read, the message now gives the HTTP status, content type, size and where the parser stopped, and an HTML page sent in place of an API answer is reported as such instead of counting as "no results".
